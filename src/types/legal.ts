@@ -16,16 +16,24 @@ export type EvidenceReviewStatus =
 
 export type InquiryStatus = 'new' | 'scheduled' | 'archived';
 
+export type ApplicantRole = 'Petitioner' | 'Respondent';
+export type ReferenceType = 'None' | 'FIR' | 'ST';
+
 export interface CopyApplicationRecord {
   applicationId: string;
   ownerId: string;
   applicantName: string;
+  applicantRole: ApplicantRole;
   phone: string;
   email: string;
   caseType: string;
   caseNumber: string;
   orderDate: string;
   partyNames: string;
+  referenceType: ReferenceType;
+  referenceNumber: string;
+  policeStation: string;
+  district: string;
   pageCount: number;
   processingTier: ProcessingTier;
   deliveryMode: DeliveryMode;

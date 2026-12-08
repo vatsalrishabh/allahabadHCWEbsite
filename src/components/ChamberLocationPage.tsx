@@ -1,0 +1,88 @@
+import { Building2, Clock, MapPin, Phone } from 'lucide-react';
+import { ChamberAdminDesk } from './ChamberAdminDesk';
+import type { AppRoute } from '../lib/router';
+
+interface ChamberLocationPageProps {
+  isAdmin: boolean;
+  onNavigate: (route: AppRoute) => void;
+}
+
+export function ChamberLocationPage({ isAdmin, onNavigate }: ChamberLocationPageProps) {
+  return (
+    <div className="bg-[#F7F8FA]">
+      <section className="py-16 max-w-7xl mx-auto px-6">
+        <div className="max-w-3xl mb-12">
+          <p className="text-xs font-mono tracking-widest uppercase text-[#9A732E] mb-3">
+            Prayagraj Offices & Court Chamber
+          </p>
+          <h1 className="font-serif text-4xl sm:text-5xl font-semibold text-[#0F172A] tracking-tight text-balance">
+            Chamber No. 4, High Court Allahabad & Salori Office
+          </h1>
+          <p className="mt-3 text-base text-slate-600 leading-relaxed">
+            In-person certified copy collections, Vakalatnama signings, and scheduled legal conferences with Mr. Dinesh Chandra Dwivedi (Enrolment: Bar Council of U.P. 5471/2008 · Roll 10545 · A/D0646/2013).
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="bg-white border border-slate-200 p-7 space-y-3 shadow-sm">
+            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#9A732E]">
+              <Building2 className="w-4 h-4 text-[#B08639]" />
+              <span>Chamber in High Court</span>
+            </div>
+            <h2 className="font-serif text-2xl font-semibold text-[#0F172A]">
+              Chamber No. 4, High Court Allahabad
+            </h2>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              High Court of Judicature at Allahabad, Prayagraj, Uttar Pradesh. Primary counter for certified copy pickups, urgent mentions, and High Court registry filings.
+            </p>
+            <div className="pt-2 flex items-center gap-2 text-xs text-slate-500">
+              <Clock className="w-3.5 h-3.5 text-[#B08639]" />
+              <span>10:00 AM – 4:30 PM (Court Working Days)</span>
+            </div>
+          </div>
+
+          <div className="bg-white border border-slate-200 p-7 space-y-3 shadow-sm">
+            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#9A732E]">
+              <MapPin className="w-4 h-4 text-[#B08639]" />
+              <span>Residence & Salori Office</span>
+            </div>
+            <h2 className="font-serif text-2xl font-semibold text-[#0F172A]">
+              8A/2, Salori, Allahabad
+            </h2>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Prayagraj, Uttar Pradesh. Evening client consultations, detailed brief drafting, document inspection, and conference reviews by appointment.
+            </p>
+            <div className="pt-2 flex items-center gap-2 text-xs text-slate-500">
+              <Clock className="w-3.5 h-3.5 text-[#B08639]" />
+              <span>6:00 PM – 9:00 PM (By Prior Appointment)</span>
+            </div>
+          </div>
+
+          <div className="bg-white border border-slate-200 p-7 space-y-3 shadow-sm">
+            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#9A732E]">
+              <Phone className="w-4 h-4 text-[#B08639]" />
+              <span>Office & Mobile Telephone</span>
+            </div>
+            <h2 className="font-serif text-2xl font-semibold font-mono tabular-nums text-[#0F172A]">
+              +91 9935761632
+            </h2>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Direct chamber office and mobile line for urgent bail/stay briefings, Speed Post dispatch follow-ups, and consultation scheduling.
+            </p>
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => onNavigate('/practice')}
+                className="text-xs font-medium text-[#9A732E] hover:underline cursor-pointer"
+              >
+                Book an Appointment Online →
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <ChamberAdminDesk isAdmin={isAdmin} />
+    </div>
+  );
+}

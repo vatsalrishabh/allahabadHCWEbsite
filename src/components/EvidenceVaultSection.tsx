@@ -267,16 +267,16 @@ export function EvidenceVaultSection({
   }
 
   return (
-    <section id="evidence-vault" className="py-20 border-t border-[#E5DFD5]">
+    <section id="evidence-vault" className="py-16 bg-[#F7F8FA]">
       <div className="max-w-7xl mx-auto px-6">
         <div className="max-w-3xl mb-12">
-          <p className="text-xs font-mono tracking-widest uppercase text-[#7C1D26] mb-3">
+          <p className="text-xs font-mono tracking-widest uppercase text-[#B08639] mb-3">
             Confidential Brief & Evidence Submission
           </p>
-          <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#181614] tracking-tight text-balance">
+          <h1 className="font-serif text-3xl sm:text-5xl font-semibold text-[#0F172A] tracking-tight text-balance">
             Secure Document Upload for Case Evidence
-          </h2>
-          <p className="mt-3 text-base text-[#57524C] leading-relaxed">
+          </h1>
+          <p className="mt-3 text-base text-slate-600 leading-relaxed">
             Transmit annexures, certified lower-court orders, FIR copies, property deeds, or affidavits directly to Advocate Dinesh Chandra Dwivedi’s chamber. Every file undergoes server-side format validation and receives an immutable SHA-256 fingerprint.
           </p>
         </div>
@@ -284,40 +284,39 @@ export function EvidenceVaultSection({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           <form
             onSubmit={handleSubmitEvidence}
-            className="lg:col-span-7 bg-white border border-[#E5DFD5] p-6 sm:p-8 space-y-5"
+            className="lg:col-span-7 bg-white border border-slate-200 p-6 sm:p-8 space-y-5"
           >
-            <div className="flex items-center justify-between border-b border-[#E5DFD5] pb-4">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-4">
               <div className="flex items-center gap-2.5">
-                <FileLock2 className="w-5 h-5 text-[#7C1D26]" />
-                <h3 className="font-serif text-2xl font-semibold text-[#181614]">
+                <FileLock2 className="w-5 h-5 text-[#B08639]" />
+                <h2 className="font-serif text-2xl font-semibold text-[#0F172A]">
                   Submit Case Annexure
-                </h3>
+                </h2>
               </div>
-              <span className="text-xs font-mono text-[#6B655E]">
+              <span className="text-xs font-mono text-slate-500">
                 PDF · JPG · PNG · DOCX (Max 10 MB)
               </span>
             </div>
 
-            {/* File Drop Zone */}
             <div
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault();
                 handleFilePicked(e.dataTransfer.files?.[0]);
               }}
-              className="border border-dashed border-[#B7AEA0] bg-[#FAF8F4] p-6 text-center space-y-3"
+              className="border border-dashed border-slate-300 bg-[#F7F8FA] p-6 text-center space-y-3"
             >
-              <FileUp className="w-7 h-7 text-[#7C1D26] mx-auto" />
+              <FileUp className="w-7 h-7 text-[#B08639] mx-auto" />
               <div>
-                <p className="text-sm font-medium text-[#181614]">
+                <p className="text-sm font-medium text-[#0F172A]">
                   {selectedFile
                     ? selectedFile.name
                     : 'Drag and drop evidence file here, or browse from device'}
                 </p>
-                <p className="text-xs font-mono tabular-nums text-[#6B655E] mt-1">
+                <p className="text-xs font-mono tabular-nums text-slate-500 mt-1">
                   {selectedFile
                     ? `${(selectedFile.size / 1024).toFixed(1)} KB · ${selectedFile.type}`
-                    : 'Magic-byte verified · Encrypted transit · Access restricted to you and Chamber No. 4'}
+                    : 'Content-verified · Encrypted transit · Access restricted to you and Chamber No. 4'}
                 </p>
               </div>
               <input
@@ -330,14 +329,14 @@ export function EvidenceVaultSection({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="px-4 py-2 bg-white border border-[#D8D0C3] text-xs font-medium text-[#181614] hover:bg-[#F1ECE3] transition-colors cursor-pointer whitespace-nowrap"
+                className="px-4 py-2 bg-white border border-slate-300 text-xs font-medium text-[#0F172A] hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap"
               >
                 {selectedFile ? 'Replace File' : 'Choose Document File'}
               </button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <label className="block text-xs font-medium text-[#3F3A35]">
+              <label className="block text-xs font-medium text-slate-700">
                 Case Reference / Matter Name
                 <input
                   type="text"
@@ -345,15 +344,15 @@ export function EvidenceVaultSection({
                   value={caseReference}
                   onChange={(e) => setCaseReference(e.target.value)}
                   placeholder="e.g. Bail Appl. 4102/2025 or New Civil Suit"
-                  className="mt-1.5 w-full px-3.5 py-2.5 text-sm bg-[#FAF8F4] border border-[#D8D0C3] focus:outline-none focus:border-[#7C1D26]"
+                  className="mt-1.5 w-full px-3.5 py-2.5 text-sm bg-[#F7F8FA] border border-slate-300 focus:outline-none focus:border-[#0F172A]"
                 />
               </label>
-              <label className="block text-xs font-medium text-[#3F3A35]">
+              <label className="block text-xs font-medium text-slate-700">
                 Evidence Category
                 <select
                   value={caseCategory}
                   onChange={(e) => setCaseCategory(e.target.value)}
-                  className="mt-1.5 w-full px-3.5 py-2.5 text-sm bg-[#FAF8F4] border border-[#D8D0C3] focus:outline-none focus:border-[#7C1D26]"
+                  className="mt-1.5 w-full px-3.5 py-2.5 text-sm bg-[#F7F8FA] border border-slate-300 focus:outline-none focus:border-[#0F172A]"
                 >
                   {EVIDENCE_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -364,7 +363,7 @@ export function EvidenceVaultSection({
               </label>
             </div>
 
-            <label className="block text-xs font-medium text-[#3F3A35]">
+            <label className="block text-xs font-medium text-slate-700">
               Document Title
               <input
                 type="text"
@@ -372,23 +371,23 @@ export function EvidenceVaultSection({
                 value={documentTitle}
                 onChange={(e) => setDocumentTitle(e.target.value)}
                 placeholder="e.g. Certified Sale Deed dated 14-03-2019"
-                className="mt-1.5 w-full px-3.5 py-2.5 text-sm bg-[#FAF8F4] border border-[#D8D0C3] focus:outline-none focus:border-[#7C1D26]"
+                className="mt-1.5 w-full px-3.5 py-2.5 text-sm bg-[#F7F8FA] border border-slate-300 focus:outline-none focus:border-[#0F172A]"
               />
             </label>
 
-            <label className="block text-xs font-medium text-[#3F3A35]">
+            <label className="block text-xs font-medium text-slate-700">
               Context / Indexing Note for Counsel (Optional)
               <textarea
                 rows={2}
                 value={documentDescription}
                 onChange={(e) => setDocumentDescription(e.target.value)}
                 placeholder="Relevant page numbers, annexure sequence, or factual context..."
-                className="mt-1.5 w-full px-3.5 py-2.5 text-sm bg-[#FAF8F4] border border-[#D8D0C3] focus:outline-none focus:border-[#7C1D26]"
+                className="mt-1.5 w-full px-3.5 py-2.5 text-sm bg-[#F7F8FA] border border-slate-300 focus:outline-none focus:border-[#0F172A]"
               />
             </label>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <label className="block text-xs font-medium text-[#3F3A35]">
+              <label className="block text-xs font-medium text-slate-700">
                 Your Name
                 <input
                   type="text"
@@ -396,10 +395,10 @@ export function EvidenceVaultSection({
                   value={uploaderName}
                   onChange={(e) => setUploaderName(e.target.value)}
                   placeholder="Full name"
-                  className="mt-1.5 w-full px-3.5 py-2.5 text-sm bg-[#FAF8F4] border border-[#D8D0C3] focus:outline-none focus:border-[#7C1D26]"
+                  className="mt-1.5 w-full px-3.5 py-2.5 text-sm bg-[#F7F8FA] border border-slate-300 focus:outline-none focus:border-[#0F172A]"
                 />
               </label>
-              <label className="block text-xs font-medium text-[#3F3A35]">
+              <label className="block text-xs font-medium text-slate-700">
                 Mobile Number
                 <input
                   type="tel"
@@ -407,10 +406,10 @@ export function EvidenceVaultSection({
                   value={uploaderPhone}
                   onChange={(e) => setUploaderPhone(e.target.value)}
                   placeholder="9935761632"
-                  className="mt-1.5 w-full px-3.5 py-2.5 text-sm font-mono tabular-nums bg-[#FAF8F4] border border-[#D8D0C3] focus:outline-none focus:border-[#7C1D26]"
+                  className="mt-1.5 w-full px-3.5 py-2.5 text-sm font-mono tabular-nums bg-[#F7F8FA] border border-slate-300 focus:outline-none focus:border-[#0F172A]"
                 />
               </label>
-              <label className="block text-xs font-medium text-[#3F3A35]">
+              <label className="block text-xs font-medium text-slate-700">
                 Email Address
                 <input
                   type="email"
@@ -418,19 +417,19 @@ export function EvidenceVaultSection({
                   value={uploaderEmail}
                   onChange={(e) => setUploaderEmail(e.target.value)}
                   placeholder="client@example.com"
-                  className="mt-1.5 w-full px-3.5 py-2.5 text-sm bg-[#FAF8F4] border border-[#D8D0C3] focus:outline-none focus:border-[#7C1D26]"
+                  className="mt-1.5 w-full px-3.5 py-2.5 text-sm bg-[#F7F8FA] border border-slate-300 focus:outline-none focus:border-[#0F172A]"
                 />
               </label>
             </div>
 
             {error && (
-              <div className="p-3.5 bg-[#7C1D26]/10 border border-[#7C1D26]/30 text-xs text-[#7C1D26]">
+              <div className="p-3.5 bg-[#991B1B]/10 border border-[#991B1B]/30 text-xs text-[#991B1B]">
                 {error}
               </div>
             )}
 
             {successInfo && (
-              <div className="p-4 bg-[#14532D]/10 border border-[#14532D]/30 text-xs text-[#14532D] space-y-1">
+              <div className="p-4 bg-emerald-50 border border-emerald-700/30 text-xs text-emerald-800 space-y-1">
                 <div className="flex items-center gap-2 font-medium">
                   <CheckCircle2 className="w-4 h-4" />
                   <span>Evidence Recorded: {successInfo.evidenceId}</span>
@@ -442,14 +441,14 @@ export function EvidenceVaultSection({
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-              <div className="flex items-center gap-1.5 text-xs text-[#6B655E]">
+              <div className="flex items-center gap-1.5 text-xs text-slate-500">
                 <Lock className="w-3.5 h-3.5" />
                 <span>Private to Uploader & Chamber No. 4</span>
               </div>
               <button
                 type="submit"
                 disabled={uploading}
-                className="inline-flex items-center gap-2 px-6 py-3 bg-[#7C1D26] text-white text-sm font-medium hover:bg-[#63161D] disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-6 py-3 bg-[#B08639] text-white text-sm font-medium hover:bg-[#96702D] disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <ShieldCheck className="w-4 h-4" />
                 {uploading ? 'Encrypting & Uploading...' : 'Upload Evidence Securely'}
@@ -457,26 +456,25 @@ export function EvidenceVaultSection({
             </div>
           </form>
 
-          {/* Uploaded Evidence Ledger */}
-          <aside className="lg:col-span-5 bg-white border border-[#E5DFD5] p-6 sm:p-8 space-y-5">
-            <div className="border-b border-[#E5DFD5] pb-4">
-              <p className="text-xs font-mono uppercase tracking-wider text-[#6B655E]">
+          <aside className="lg:col-span-5 bg-white border border-slate-200 p-6 sm:p-8 space-y-5">
+            <div className="border-b border-slate-200 pb-4">
+              <p className="text-xs font-mono uppercase tracking-wider text-slate-500">
                 Client Evidence Register
               </p>
-              <h3 className="font-serif text-2xl font-semibold text-[#181614] mt-1">
+              <h3 className="font-serif text-2xl font-semibold text-[#0F172A] mt-1">
                 Submitted Case Documents
               </h3>
             </div>
 
             {!user && (
               <div className="py-6 space-y-3">
-                <p className="text-sm text-[#57524C] leading-relaxed">
+                <p className="text-sm text-slate-600 leading-relaxed">
                   Sign in with Google to inspect your confidential uploads, verify SHA-256 integrity hashes, and download chamber-reviewed copies.
                 </p>
                 <button
                   type="button"
                   onClick={() => void onRequireSignIn()}
-                  className="px-4 py-2.5 bg-[#181614] text-white text-xs font-medium hover:bg-[#332E29] transition-colors cursor-pointer whitespace-nowrap"
+                  className="px-4 py-2.5 bg-[#0F172A] text-white text-xs font-medium hover:bg-[#1E293B] transition-colors cursor-pointer whitespace-nowrap"
                 >
                   Sign In with Google
                 </button>
@@ -484,21 +482,21 @@ export function EvidenceVaultSection({
             )}
 
             {user && myEvidence.length === 0 && (
-              <p className="text-sm text-[#57524C] py-6 leading-relaxed">
+              <p className="text-sm text-slate-600 py-6 leading-relaxed">
                 No case evidence documents uploaded from this account yet.
               </p>
             )}
 
             {user && myEvidence.length > 0 && (
-              <ul className="divide-y divide-[#E5DFD5]">
+              <ul className="divide-y divide-slate-200">
                 {myEvidence.map((item) => (
                   <li key={item.evidenceId} className="py-4 space-y-2">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="text-xs font-mono text-[#7C1D26]">
+                        <div className="text-xs font-mono text-[#B08639]">
                           {item.evidenceId} · {item.caseReference}
                         </div>
-                        <div className="text-sm font-semibold text-[#181614] truncate mt-0.5">
+                        <div className="text-sm font-semibold text-[#0F172A] truncate mt-0.5">
                           {item.documentTitle}
                         </div>
                       </div>
@@ -520,14 +518,14 @@ export function EvidenceVaultSection({
                             setDownloadingKey(null);
                           }
                         }}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#D8D0C3] text-xs font-medium text-[#181614] hover:bg-[#F1ECE3] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-slate-300 text-xs font-medium text-[#0F172A] hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                       >
                         <Download className="w-3.5 h-3.5" />
                         {downloadingKey === item.storageKey ? 'Fetching...' : 'Download'}
                       </button>
                     </div>
 
-                    <div className="text-xs text-[#57524C]">
+                    <div className="text-xs text-slate-600">
                       <span>{EVIDENCE_STATUS_LABELS[item.reviewStatus]}</span>
                       <span aria-hidden="true"> · </span>
                       <span className="font-mono tabular-nums">
@@ -535,12 +533,12 @@ export function EvidenceVaultSection({
                       </span>
                     </div>
 
-                    <div className="text-[11px] font-mono text-[#6B655E] truncate">
+                    <div className="text-[11px] font-mono text-slate-500 truncate">
                       SHA-256: {item.sha256Hash}
                     </div>
 
                     {item.chamberRemarks && (
-                      <div className="text-xs text-[#3F3A35] bg-[#FAF8F4] border border-[#E5DFD5] p-2.5">
+                      <div className="text-xs text-slate-700 bg-[#F7F8FA] border border-slate-200 p-2.5">
                         Chamber Note: {item.chamberRemarks}
                       </div>
                     )}

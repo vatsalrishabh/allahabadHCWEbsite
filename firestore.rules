@@ -49,8 +49,9 @@ service cloud.firestore {
 
     function isValidCopyApplication(data) {
       return data.keys().hasAll([
-          'applicationId', 'ownerId', 'applicantName', 'phone', 'email',
+          'applicationId', 'ownerId', 'applicantName', 'applicantRole', 'phone', 'email',
           'caseType', 'caseNumber', 'orderDate', 'partyNames',
+          'referenceType', 'referenceNumber', 'policeStation', 'district',
           'pageCount', 'processingTier', 'deliveryMode',
           'postalAddress', 'cityState', 'pinCode',
           'baseFee', 'perPageFee', 'pageTotalFee', 'deliveryFee', 'totalAmount',
@@ -58,8 +59,9 @@ service cloud.firestore {
           'status', 'postalTrackingCode', 'chamberNote', 'createdAt', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
-          'applicationId', 'ownerId', 'applicantName', 'phone', 'email',
+          'applicationId', 'ownerId', 'applicantName', 'applicantRole', 'phone', 'email',
           'caseType', 'caseNumber', 'orderDate', 'partyNames',
+          'referenceType', 'referenceNumber', 'policeStation', 'district',
           'pageCount', 'processingTier', 'deliveryMode',
           'postalAddress', 'cityState', 'pinCode',
           'baseFee', 'perPageFee', 'pageTotalFee', 'deliveryFee', 'totalAmount',
@@ -69,12 +71,18 @@ service cloud.firestore {
         data.applicationId is string && data.applicationId.size() >= 8 && data.applicationId.size() <= 32 && data.applicationId.matches('^[a-zA-Z0-9_\\-]+$') &&
         data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
         data.applicantName is string && data.applicantName.size() >= 2 && data.applicantName.size() <= 120 &&
+        data.applicantRole in ['Petitioner', 'Respondent'] &&
         data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 20 && data.phone.matches('^[0-9+\\-\\s]{8,20}$') &&
         data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
         data.caseType is string && data.caseType.size() >= 2 && data.caseType.size() <= 60 &&
         data.caseNumber is string && data.caseNumber.size() >= 2 && data.caseNumber.size() <= 80 &&
         data.orderDate is string && data.orderDate.size() >= 4 && data.orderDate.size() <= 32 &&
         data.partyNames is string && data.partyNames.size() >= 2 && data.partyNames.size() <= 240 &&
+        data.referenceType in ['None', 'FIR', 'ST'] &&
+        data.referenceNumber is string && data.referenceNumber.size() <= 80 &&
+        data.policeStation is string && data.policeStation.size() <= 100 &&
+        data.district is string && data.district.size() <= 80 &&
+        (data.referenceType == 'None' || (data.referenceNumber.size() >= 1 && data.policeStation.size() >= 2 && data.district.size() >= 2)) &&
         data.pageCount is int && data.pageCount >= 1 && data.pageCount <= 500 &&
         data.processingTier in ['standard', 'urgent'] &&
         data.deliveryMode in ['post', 'pickup'] &&

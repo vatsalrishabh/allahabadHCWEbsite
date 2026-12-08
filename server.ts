@@ -155,6 +155,33 @@ async function startServer() {
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '1mb' }));
 
+  // SEO: robots.txt and XML sitemap for multi-page routes
+  app.get('/robots.txt', (req: Request, res: Response) => {
+    const baseUrl = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
+    res.type('text/plain').send(
+      `User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${baseUrl}/sitemap.xml\n`,
+    );
+  });
+
+  app.get('/sitemap.xml', (req: Request, res: Response) => {
+    const baseUrl = (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+    const routes = [
+      { path: '/', priority: '1.0', freq: 'weekly' },
+      { path: '/certified-copies', priority: '0.95', freq: 'daily' },
+      { path: '/track-status', priority: '0.90', freq: 'daily' },
+      { path: '/practice', priority: '0.90', freq: 'weekly' },
+      { path: '/evidence-vault', priority: '0.85', freq: 'weekly' },
+      { path: '/chamber', priority: '0.85', freq: 'monthly' },
+    ];
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${routes
+      .map(
+        (r) =>
+          `  <url>\n    <loc>${baseUrl}${r.path}</loc>\n    <changefreq>${r.freq}</changefreq>\n    <priority>${r.priority}</priority>\n  </url>`,
+      )
+      .join('\n')}\n</urlset>`;
+    res.type('application/xml').send(xml);
+  });
+
   // Healthcheck
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({ status: 'ok', service: 'dcd-high-court-chamber' });
@@ -168,10 +195,11 @@ async function startServer() {
       return;
     }
 
-    const { pageCount, processingTier, deliveryMode } = req.body as {
+    const { pageCount, processingTier, deliveryMode, includePriorityScan } = req.body as {
       pageCount?: unknown;
       processingTier?: unknown;
       deliveryMode?: unknown;
+      includePriorityScan?: unknown;
     };
 
     const parsedPages = Number(pageCount);
@@ -192,6 +220,7 @@ async function startServer() {
       parsedPages,
       processingTier as ProcessingTier,
       deliveryMode as DeliveryMode,
+      Boolean(includePriorityScan),
     );
 
     const orderId = `ORD-AHC-${Date.now().toString(36).toUpperCase()}-${crypto

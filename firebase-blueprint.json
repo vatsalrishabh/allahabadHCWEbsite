@@ -2,7 +2,7 @@
   "entities": {
     "CopyApplication": {
       "title": "CopyApplication",
-      "description": "Certified copy application for an Allahabad High Court order with applicant PII, page pricing, delivery mode, and verified payment details.",
+      "description": "Certified copy application for an Allahabad High Court order with applicant PII, FIR/ST particulars, page-based & postal pricing, delivery mode, and verified payment details.",
       "type": "object",
       "properties": {
         "applicationId": {
@@ -20,6 +20,10 @@
           "type": "string",
           "minLength": 2,
           "maxLength": 120
+        },
+        "applicantRole": {
+          "type": "string",
+          "enum": ["Petitioner", "Respondent"]
         },
         "phone": {
           "type": "string",
@@ -51,6 +55,22 @@
           "type": "string",
           "minLength": 2,
           "maxLength": 240
+        },
+        "referenceType": {
+          "type": "string",
+          "enum": ["None", "FIR", "ST"]
+        },
+        "referenceNumber": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "policeStation": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "district": {
+          "type": "string",
+          "maxLength": 80
         },
         "pageCount": {
           "type": "integer"
@@ -145,12 +165,17 @@
         "applicationId",
         "ownerId",
         "applicantName",
+        "applicantRole",
         "phone",
         "email",
         "caseType",
         "caseNumber",
         "orderDate",
         "partyNames",
+        "referenceType",
+        "referenceNumber",
+        "policeStation",
+        "district",
         "pageCount",
         "processingTier",
         "deliveryMode",
@@ -490,7 +515,7 @@
   "firestore": {
     "/copy_applications/{applicationId}": {
       "schema": { "$ref": "#/entities/CopyApplication" },
-      "description": "Certified copy applications containing applicant PII and verified payment metadata, restricted to owner and advocate admin."
+      "description": "Certified copy applications containing applicant PII, FIR/ST details, and verified payment metadata."
     },
     "/tracking_status/{trackingId}": {
       "schema": { "$ref": "#/entities/TrackingStatus" },

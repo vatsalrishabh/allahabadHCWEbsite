@@ -6,21 +6,39 @@ import {
   signOut,
   type User,
 } from 'firebase/auth';
-import { ArrowRight, Building2, LogIn, LogOut, MapPin, Phone, Scale } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { LogIn, LogOut, Menu, X } from 'lucide-react';
 import { ADMIN_EMAIL, auth } from './firebase';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { HomeOverviewPage } from './components/HomeOverviewPage';
 import { CertifiedCopyPortal } from './components/CertifiedCopyPortal';
 import { LiveTrackerSection } from './components/LiveTrackerSection';
 import { EvidenceVaultSection } from './components/EvidenceVaultSection';
 import { PracticeAndCounselSection } from './components/PracticeAndCounselSection';
-import { ChamberAdminDesk } from './components/ChamberAdminDesk';
+import { ChamberLocationPage } from './components/ChamberLocationPage';
+import { useAppRoute, type AppRoute } from './lib/router';
+import type { DeliveryMode, ProcessingTier } from './lib/pricing';
+
+const NAV_ITEMS: Array<{ route: AppRoute; label: string }> = [
+  { route: '/practice', label: 'Practice' },
+  { route: '/certified-copies', label: 'Certified Copies' },
+  { route: '/track-status', label: 'Track Status' },
+  { route: '/evidence-vault', label: 'Evidence Vault' },
+  { route: '/chamber', label: 'Chamber' },
+];
 
 function AdvocatePortalApp() {
+  const [route, navigate] = useAppRoute();
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
-  const [heroImageFailed, setHeroImageFailed] = useState(false);
   const [latestTrackingId, setLatestTrackingId] = useState<string>('');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [copyPreset, setCopyPreset] = useState<{
+    pageCount: number;
+    processingTier: ProcessingTier;
+    deliveryMode: DeliveryMode;
+  } | null>(null);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -53,302 +71,246 @@ function AdvocatePortalApp() {
     user && user.email === ADMIN_EMAIL && user.emailVerified,
   );
 
+  function go(target: AppRoute) {
+    setMobileMenuOpen(false);
+    navigate(target);
+  }
+
   return (
-    <div className="min-h-screen bg-[#FAF8F4] text-[#181614]">
+    <div className="min-h-screen flex flex-col bg-[#F7F8FA] text-[#0F172A]">
       {/* Strict 3-Zone Top Bar Contract */}
-      <header className="border-b border-[#E5DFD5] bg-[#FAF8F4]/95 backdrop-blur-sm sticky top-0 z-40">
+      <header className="border-b border-slate-200 bg-white/95 backdrop-blur-sm sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-8">
           <a
-            href="#"
-            className="font-serif text-xl font-bold tracking-tight text-[#181614] whitespace-nowrap shrink-0"
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              go('/');
+            }}
+            className="font-serif text-xl font-bold tracking-tight text-[#0F172A] whitespace-nowrap shrink-0"
           >
             D. C. Dwivedi, Advocate
           </a>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[#57524C]">
-            <a
-              href="#practice"
-              className="hover:text-[#7C1D26] transition-colors whitespace-nowrap shrink-0"
-            >
-              Practice
-            </a>
-            <a
-              href="#certified-copies"
-              className="hover:text-[#7C1D26] transition-colors whitespace-nowrap shrink-0"
-            >
-              Certified Copies
-            </a>
-            <a
-              href="#track-status"
-              className="hover:text-[#7C1D26] transition-colors whitespace-nowrap shrink-0"
-            >
-              Track Status
-            </a>
-            <a
-              href="#evidence-vault"
-              className="hover:text-[#7C1D26] transition-colors whitespace-nowrap shrink-0"
-            >
-              Evidence Vault
-            </a>
-            <a
-              href="#chamber"
-              className="hover:text-[#7C1D26] transition-colors whitespace-nowrap shrink-0"
-            >
-              Chamber
-            </a>
+          <nav
+            aria-label="Primary navigation"
+            className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600"
+          >
+            {NAV_ITEMS.map((item) => {
+              const active = route === item.route;
+              return (
+                <a
+                  key={item.route}
+                  href={item.route}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    go(item.route);
+                  }}
+                  className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                    active
+                      ? 'border-[#B08639] text-[#0F172A]'
+                      : 'border-transparent hover:text-[#0F172A]'
+                  }`}
+                >
+                  {item.label}
+                </a>
+              );
+            })}
           </nav>
 
-          <div className="shrink-0">
-            <a
-              href="#certified-copies"
-              className="inline-flex items-center px-4 py-2 bg-[#7C1D26] text-white text-xs font-medium hover:bg-[#63161D] transition-colors whitespace-nowrap shrink-0"
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => go('/certified-copies')}
+              className="hidden sm:inline-flex items-center px-4 py-2 bg-[#0F172A] text-white text-xs font-medium hover:bg-[#1E293B] border border-[#B08639]/40 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               Apply for Copy
-            </a>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              className="md:hidden p-2 border border-slate-300 text-[#0F172A] cursor-pointer"
+              aria-label="Toggle navigation menu"
+            >
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
           </div>
         </div>
+
+        {/* Mobile Drawer */}
+        {mobileMenuOpen && (
+          <div className="md:hidden border-t border-slate-200 bg-white px-6 py-4 space-y-2">
+            {NAV_ITEMS.map((item) => (
+              <a
+                key={item.route}
+                href={item.route}
+                onClick={(e) => {
+                  e.preventDefault();
+                  go(item.route);
+                }}
+                className={`block py-2 text-sm font-medium ${
+                  route === item.route ? 'text-[#9A732E]' : 'text-[#0F172A]'
+                }`}
+              >
+                {item.label}
+              </a>
+            ))}
+            <button
+              type="button"
+              onClick={() => go('/certified-copies')}
+              className="w-full mt-2 px-4 py-2.5 bg-[#0F172A] text-white text-xs font-medium text-center cursor-pointer"
+            >
+              Apply for Copy
+            </button>
+          </div>
+        )}
       </header>
 
-      <main>
-        {/* Hero Split Section */}
-        <section className="max-w-7xl mx-auto px-6 py-14 lg:py-20">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
-            <div className="lg:col-span-6 flex flex-col justify-between space-y-8">
-              <div className="space-y-5">
-                <p className="text-xs font-mono tracking-widest uppercase text-[#7C1D26]">
-                  Allahabad High Court · Chamber No. 4 · Enrolled 2008
-                </p>
-                <h1 className="font-serif text-[clamp(2.25rem,4vw,3.75rem)] font-semibold leading-[1.08] tracking-tight text-[#181614] text-balance">
-                  High Court Counsel, Litigation & Certified Order Registry
-                </h1>
-                <p className="text-base sm:text-lg text-[#57524C] leading-relaxed max-w-xl">
-                  Practice of Mr. Dinesh Chandra Dwivedi, Advocate (Bar Council of U.P. Reg. 5471/2008 · Roll 10545 · A/D0646/2013). Full-spectrum representation across Civil, Criminal, Writ, Service, Family, and Revenue matters, alongside online certified copy filing and secure evidence submission.
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-5 pt-2">
-                <a
-                  href="#certified-copies"
-                  className="inline-flex items-center gap-2 px-6 py-3.5 bg-[#7C1D26] text-white text-sm font-medium hover:bg-[#63161D] transition-colors whitespace-nowrap shrink-0"
-                >
-                  Apply for Certified Copy
-                  <ArrowRight className="w-4 h-4" />
-                </a>
-                <a
-                  href="#consult"
-                  className="inline-flex items-center gap-2 px-5 py-3.5 border border-[#D8D0C3] bg-white text-sm font-medium text-[#181614] hover:bg-[#F1ECE3] transition-colors whitespace-nowrap shrink-0"
-                >
-                  Consult on a Case
-                </a>
-              </div>
-            </div>
-
-            <div className="lg:col-span-6">
-              <figure className="h-full bg-white border border-[#E5DFD5] p-2.5 flex flex-col">
-                {heroImageFailed ? (
-                  <div className="flex-1 min-h-[320px] bg-[#F1ECE3] flex flex-col items-center justify-center p-8 text-center">
-                    <Scale className="w-12 h-12 text-[#7C1D26] mb-3" />
-                    <p className="font-serif text-2xl font-semibold text-[#181614]">
-                      High Court of Judicature at Allahabad
-                    </p>
-                    <p className="text-xs text-[#6B655E] mt-1">
-                      Chamber No. 4 · Prayagraj, Uttar Pradesh
-                    </p>
-                  </div>
-                ) : (
-                  <img
-                    src="/src/assets/images/hero_high_court_1796726369233.jpg"
-                    alt="High Court of Judicature at Allahabad architectural facade"
-                    referrerPolicy="no-referrer"
-                    onError={() => setHeroImageFailed(true)}
-                    className="w-full h-72 sm:h-96 lg:h-full object-cover"
-                  />
+      {/* Account & Session Strip (below top bar, never cluttering header) */}
+      <div className="border-b border-slate-200 bg-slate-100/80">
+        <div className="max-w-7xl mx-auto px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs text-slate-600">
+            {authReady && user ? (
+              <span>
+                Portal Session:{' '}
+                <strong className="text-[#0F172A]">{user.displayName || user.email}</strong>
+                {isAdmin && (
+                  <>
+                    {' · '}
+                    <button
+                      type="button"
+                      onClick={() => go('/chamber')}
+                      className="text-[#9A732E] font-medium underline cursor-pointer"
+                    >
+                      Open Chamber Admin Desk
+                    </button>
+                  </>
                 )}
-                <figcaption className="pt-2.5 px-1 text-xs font-serif italic text-[#6B655E]">
-                  High Court of Judicature at Allahabad · Chamber No. 4 · Office: 8A/2, Salori
-                </figcaption>
-              </figure>
-            </div>
+              </span>
+            ) : (
+              <span>
+                High Court Chamber No. 4 · Office: 8A/2, Salori, Allahabad · Direct: 9935761632
+              </span>
+            )}
+            {authError && (
+              <span className="block text-rose-700 mt-0.5">{authError}</span>
+            )}
           </div>
 
-          {/* 4-Column Credentials & Chamber Strip below Hero Split */}
-          <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-[#E5DFD5] bg-white divide-y sm:divide-y-0 sm:divide-x divide-[#E5DFD5]">
-            <div className="p-5 space-y-1">
-              <div className="text-xs text-[#6B655E]">Bar Council of U.P.</div>
-              <div className="font-mono text-sm font-semibold tabular-nums text-[#181614]">
-                Reg. 5471/2008 · 05-11-2008
-              </div>
-            </div>
-            <div className="p-5 space-y-1">
-              <div className="text-xs text-[#6B655E]">High Court Roll & AOR</div>
-              <div className="font-mono text-sm font-semibold tabular-nums text-[#181614]">
-                10545 · A/D0646/2013
-              </div>
-            </div>
-            <div className="p-5 space-y-1">
-              <div className="text-xs text-[#6B655E]">High Court Chamber</div>
-              <div className="text-sm font-semibold text-[#181614]">
-                Chamber No. 4, High Court Allahabad
-              </div>
-            </div>
-            <div className="p-5 space-y-1">
-              <div className="text-xs text-[#6B655E]">Salori Office & Direct Mobile</div>
-              <div className="font-mono text-sm font-semibold tabular-nums text-[#7C1D26]">
-                9935761632 · 8A/2, Salori
-              </div>
-            </div>
+          <div>
+            {user ? (
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                className="inline-flex items-center gap-1.5 px-3 py-1 bg-white border border-slate-300 text-xs font-medium text-[#0F172A] hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                Sign Out
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void handleGoogleSignIn()}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#0F172A] text-white text-xs font-medium hover:bg-[#1E293B] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <LogIn className="w-3.5 h-3.5 text-[#D4AF6A]" />
+                Sign In with Google
+              </button>
+            )}
           </div>
+        </div>
+      </div>
 
-          {/* Client Sign-In & Workspace Toolbar (below fold/hero, outside header) */}
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 bg-[#F1ECE3] border border-[#E5DFD5]">
-            <div className="text-xs text-[#57524C]">
-              {authReady && user ? (
-                <span>
-                  Authenticated Portal Session:{' '}
-                  <strong className="text-[#181614]">{user.displayName || user.email}</strong>
-                  {isAdmin && (
-                    <>
-                      {' · '}
-                      <a href="#chamber-desk" className="text-[#7C1D26] font-medium underline">
-                        Open Chamber Desk
-                      </a>
-                    </>
-                  )}
-                </span>
-              ) : (
-                <span>
-                  Sign in with Google to file certified copy orders, pay online, or upload confidential case evidence.
-                </span>
-              )}
-              {authError && (
-                <span className="block text-[#7C1D26] mt-1">{authError}</span>
-              )}
-            </div>
+      {/* Multi-Page Animated Viewport */}
+      <main className="flex-1">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={route}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+          >
+            {route === '/' && (
+              <HomeOverviewPage
+                onNavigate={go}
+                onStartCopyWithPreset={(preset) => {
+                  setCopyPreset(preset);
+                  go('/certified-copies');
+                }}
+              />
+            )}
 
-            <div>
-              {user ? (
-                <button
-                  type="button"
-                  onClick={() => void handleSignOut()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white border border-[#D8D0C3] text-xs font-medium text-[#181614] hover:bg-[#FAF8F4] transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  Sign Out
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => void handleGoogleSignIn()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#181614] text-white text-xs font-medium hover:bg-[#332E29] transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <LogIn className="w-3.5 h-3.5" />
-                  Sign In with Google
-                </button>
-              )}
-            </div>
-          </div>
-        </section>
+            {route === '/certified-copies' && (
+              <CertifiedCopyPortal
+                user={user}
+                onRequireSignIn={handleGoogleSignIn}
+                onApplicationCreated={(trackingId) => setLatestTrackingId(trackingId)}
+                onNavigate={go}
+                initialPreset={copyPreset}
+              />
+            )}
 
-        {/* Certified Copy Portal + Dynamic Page Pricing + Payment Gateway */}
-        <CertifiedCopyPortal
-          user={user}
-          onRequireSignIn={handleGoogleSignIn}
-          onApplicationCreated={(trackingId) => setLatestTrackingId(trackingId)}
-        />
+            {route === '/track-status' && (
+              <LiveTrackerSection
+                user={user}
+                authReady={authReady}
+                initialTrackingId={latestTrackingId}
+                onNavigate={go}
+              />
+            )}
 
-        {/* Real-Time Status Tracker */}
-        <LiveTrackerSection
-          user={user}
-          authReady={authReady}
-          initialTrackingId={latestTrackingId}
-        />
+            {route === '/evidence-vault' && (
+              <EvidenceVaultSection
+                user={user}
+                authReady={authReady}
+                onRequireSignIn={handleGoogleSignIn}
+              />
+            )}
 
-        {/* Secure Case Evidence Document Upload */}
-        <EvidenceVaultSection
-          user={user}
-          authReady={authReady}
-          onRequireSignIn={handleGoogleSignIn}
-        />
+            {route === '/practice' && (
+              <PracticeAndCounselSection
+                user={user}
+                onRequireSignIn={handleGoogleSignIn}
+              />
+            )}
 
-        {/* Advocate Profile, All Case Types & Consultation */}
-        <PracticeAndCounselSection user={user} onRequireSignIn={handleGoogleSignIn} />
-
-        {/* Advocate Chamber Administrative Desk (Verified Admin only) */}
-        <ChamberAdminDesk isAdmin={isAdmin} />
-
-        {/* Chamber & Office Directory */}
-        <section id="chamber" className="py-16 border-t border-[#E5DFD5] bg-[#F4F0E8]">
-          <div className="max-w-7xl mx-auto px-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              <div className="bg-white border border-[#E5DFD5] p-6 space-y-2">
-                <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#7C1D26]">
-                  <Building2 className="w-4 h-4" />
-                  <span>Chamber in High Court</span>
-                </div>
-                <h3 className="font-serif text-xl font-semibold text-[#181614]">
-                  Chamber No. 4, High Court Allahabad
-                </h3>
-                <p className="text-sm text-[#57524C] leading-relaxed">
-                  High Court of Judicature at Allahabad, Prayagraj, Uttar Pradesh. Primary desk for High Court filings and certified copy pickups.
-                </p>
-              </div>
-
-              <div className="bg-white border border-[#E5DFD5] p-6 space-y-2">
-                <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#7C1D26]">
-                  <MapPin className="w-4 h-4" />
-                  <span>Residence & Salori Office</span>
-                </div>
-                <h3 className="font-serif text-xl font-semibold text-[#181614]">
-                  8A/2, Salori, Allahabad
-                </h3>
-                <p className="text-sm text-[#57524C] leading-relaxed">
-                  Prayagraj, Uttar Pradesh. Evening client conferences, brief drafting, and document inspection by prior schedule.
-                </p>
-              </div>
-
-              <div className="bg-white border border-[#E5DFD5] p-6 space-y-2">
-                <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#7C1D26]">
-                  <Phone className="w-4 h-4" />
-                  <span>Office & Mobile Contact</span>
-                </div>
-                <h3 className="font-serif text-xl font-semibold font-mono tabular-nums text-[#181614]">
-                  +91 9935761632
-                </h3>
-                <p className="text-sm text-[#57524C] leading-relaxed">
-                  Direct chamber office & mobile telephone for urgent High Court mentions, certified copy dispatch queries, and appointments.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
+            {route === '/chamber' && (
+              <ChamberLocationPage isAdmin={isAdmin} onNavigate={go} />
+            )}
+          </motion.div>
+        </AnimatePresence>
       </main>
 
-      <footer className="border-t border-[#E5DFD5] bg-[#FAF8F4] py-10">
-        <div className="max-w-7xl mx-auto px-6 flex flex-wrap items-center justify-between gap-4 text-xs text-[#6B655E]">
+      <footer className="border-t border-slate-200 bg-[#0F172A] text-slate-300 py-10">
+        <div className="max-w-7xl mx-auto px-6 flex flex-wrap items-center justify-between gap-4 text-xs">
           <div>
-            <span className="font-serif text-sm font-semibold text-[#181614]">
+            <span className="font-serif text-sm font-semibold text-white">
               Mr. Dinesh Chandra Dwivedi, Advocate
             </span>
             <span aria-hidden="true"> · </span>
             <span>S/o Parmanand Dwivedi</span>
             <span aria-hidden="true"> · </span>
-            <span className="font-mono">Bar Council of U.P. 5471/2008</span>
+            <span className="font-mono text-[#D4AF6A]">Bar Council of U.P. 5471/2008</span>
             <span aria-hidden="true"> · </span>
             <span className="font-mono">10545 · A/D0646/2013</span>
+            <span aria-hidden="true"> · </span>
+            <span className="font-mono">9935761632</span>
           </div>
-          <div className="flex items-center gap-5">
-            <a href="#practice" className="hover:text-[#181614]">
-              Practice
-            </a>
-            <a href="#certified-copies" className="hover:text-[#181614]">
-              Certified Copies
-            </a>
-            <a href="#track-status" className="hover:text-[#181614]">
-              Track Status
-            </a>
-            <a href="#evidence-vault" className="hover:text-[#181614]">
-              Evidence Vault
-            </a>
+          <div className="flex flex-wrap items-center gap-5">
+            {NAV_ITEMS.map((item) => (
+              <a
+                key={item.route}
+                href={item.route}
+                onClick={(e) => {
+                  e.preventDefault();
+                  go(item.route);
+                }}
+                className="hover:text-white transition-colors"
+              >
+                {item.label}
+              </a>
+            ))}
           </div>
         </div>
       </footer>

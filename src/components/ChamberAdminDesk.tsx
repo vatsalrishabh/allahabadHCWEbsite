@@ -157,29 +157,29 @@ export function ChamberAdminDesk({ isAdmin }: ChamberAdminDeskProps) {
   }
 
   return (
-    <section id="chamber-desk" className="py-16 border-t border-[#E5DFD5] bg-[#181614] text-stone-100">
+    <section id="chamber-desk" className="py-16 border-t border-slate-200 bg-[#0F172A] text-slate-100">
       <div className="max-w-7xl mx-auto px-6 space-y-8">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-stone-800 pb-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-6">
           <div className="flex items-center gap-3">
-            <Shield className="w-5 h-5 text-[#D4B06A]" />
+            <Shield className="w-5 h-5 text-[#D4AF6A]" />
             <div>
               <h2 className="font-serif text-3xl font-semibold text-white">
                 Chamber No. 4 Administrative Desk
               </h2>
-              <p className="text-xs text-stone-400 mt-0.5">
+              <p className="text-xs text-slate-400 mt-0.5">
                 Update certified copy registry stages in real time, verify client evidence, and schedule consultations.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1 p-1 bg-stone-900 border border-stone-800">
+          <div className="flex items-center gap-1 p-1 bg-slate-900 border border-slate-800">
             <button
               type="button"
               onClick={() => setActiveTab('copies')}
               className={`px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                 activeTab === 'copies'
-                  ? 'bg-[#7C1D26] text-white'
-                  : 'text-stone-300 hover:text-white'
+                  ? 'bg-[#B08639] text-[#0F172A]'
+                  : 'text-slate-300 hover:text-white'
               }`}
             >
               Certified Copies ({applications.length})
@@ -189,8 +189,8 @@ export function ChamberAdminDesk({ isAdmin }: ChamberAdminDeskProps) {
               onClick={() => setActiveTab('evidence')}
               className={`px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                 activeTab === 'evidence'
-                  ? 'bg-[#7C1D26] text-white'
-                  : 'text-stone-300 hover:text-white'
+                  ? 'bg-[#B08639] text-[#0F172A]'
+                  : 'text-slate-300 hover:text-white'
               }`}
             >
               Evidence Vault ({evidenceList.length})
@@ -200,8 +200,8 @@ export function ChamberAdminDesk({ isAdmin }: ChamberAdminDeskProps) {
               onClick={() => setActiveTab('inquiries')}
               className={`px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                 activeTab === 'inquiries'
-                  ? 'bg-[#7C1D26] text-white'
-                  : 'text-stone-300 hover:text-white'
+                  ? 'bg-[#B08639] text-[#0F172A]'
+                  : 'text-slate-300 hover:text-white'
               }`}
             >
               Consultations ({inquiries.length})
@@ -218,32 +218,45 @@ export function ChamberAdminDesk({ isAdmin }: ChamberAdminDeskProps) {
         {activeTab === 'copies' && (
           <div className="space-y-4">
             {applications.length === 0 ? (
-              <p className="text-sm text-stone-400">No certified copy applications received yet.</p>
+              <p className="text-sm text-slate-400">No certified copy applications received yet.</p>
             ) : (
               applications.map((app) => (
                 <div
                   key={app.applicationId}
-                  className="bg-stone-900/90 border border-stone-800 p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-end"
+                  className="bg-slate-900/90 border border-slate-800 p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-end"
                 >
                   <div className="lg:col-span-5 space-y-1">
-                    <div className="text-xs font-mono text-[#D4B06A]">
+                    <div className="text-xs font-mono text-[#D4AF6A]">
                       {app.applicationId} · {app.paymentId} · {formatInr(app.totalAmount)}
                     </div>
                     <div className="text-base font-semibold text-white">
-                      {app.caseNumber} ({app.pageCount} pages · {app.deliveryMode})
+                      {app.caseNumber} ({app.caseType}) · {app.pageCount} pages · {app.deliveryMode}
                     </div>
-                    <div className="text-xs text-stone-300">
-                      Applicant: {app.applicantName} · {app.phone}
+                    <div className="text-xs text-slate-300">
+                      Applying Party: {app.applicantName}
+                      {app.applicantRole ? ` (${app.applicantRole})` : ''} · Order Date:{' '}
+                      <span className="font-mono">{app.orderDate}</span> · {app.phone}
                     </div>
+                    {app.partyNames && (
+                      <div className="text-xs text-slate-400">
+                        Cause Title: {app.partyNames}
+                      </div>
+                    )}
+                    {app.referenceType && app.referenceType !== 'None' && (
+                      <div className="text-xs text-[#D4AF6A]/90 font-mono">
+                        {app.referenceType}: {app.referenceNumber} · P.S. {app.policeStation} · Dist.{' '}
+                        {app.district}
+                      </div>
+                    )}
                     {app.deliveryMode === 'post' && (
-                      <div className="text-xs text-stone-400">
+                      <div className="text-xs text-slate-400">
                         Post to: {app.postalAddress}, {app.cityState} - {app.pinCode}
                       </div>
                     )}
                   </div>
 
                   <div className="lg:col-span-2">
-                    <label className="block text-[11px] text-stone-400">
+                    <label className="block text-[11px] text-slate-400">
                       Live Status
                       <select
                         value={draftStatuses[app.applicationId] ?? app.status}
@@ -253,7 +266,7 @@ export function ChamberAdminDesk({ isAdmin }: ChamberAdminDeskProps) {
                             [app.applicationId]: e.target.value as CopyStatus,
                           }))
                         }
-                        className="mt-1 w-full px-2.5 py-2 text-xs bg-stone-950 border border-stone-700 text-white"
+                        className="mt-1 w-full px-2.5 py-2 text-xs bg-slate-950 border border-slate-700 text-white"
                       >
                         {COPY_STATUS_OPTIONS.map((st) => (
                           <option key={st} value={st}>
@@ -265,7 +278,7 @@ export function ChamberAdminDesk({ isAdmin }: ChamberAdminDeskProps) {
                   </div>
 
                   <div className="lg:col-span-2">
-                    <label className="block text-[11px] text-stone-400">
+                    <label className="block text-[11px] text-slate-400">
                       India Post Tracking ID
                       <input
                         type="text"
@@ -277,13 +290,13 @@ export function ChamberAdminDesk({ isAdmin }: ChamberAdminDeskProps) {
                           }))
                         }
                         placeholder="EU123456789IN"
-                        className="mt-1 w-full px-2.5 py-2 text-xs font-mono bg-stone-950 border border-stone-700 text-white"
+                        className="mt-1 w-full px-2.5 py-2 text-xs font-mono bg-slate-950 border border-slate-700 text-white"
                       />
                     </label>
                   </div>
 
                   <div className="lg:col-span-2">
-                    <label className="block text-[11px] text-stone-400">
+                    <label className="block text-[11px] text-slate-400">
                       Chamber Remark
                       <input
                         type="text"
@@ -295,7 +308,7 @@ export function ChamberAdminDesk({ isAdmin }: ChamberAdminDeskProps) {
                           }))
                         }
                         placeholder="Clerk note..."
-                        className="mt-1 w-full px-2.5 py-2 text-xs bg-stone-950 border border-stone-700 text-white"
+                        className="mt-1 w-full px-2.5 py-2 text-xs bg-slate-950 border border-slate-700 text-white"
                       />
                     </label>
                   </div>
@@ -305,7 +318,7 @@ export function ChamberAdminDesk({ isAdmin }: ChamberAdminDeskProps) {
                       type="button"
                       disabled={savingId === app.applicationId}
                       onClick={() => void handleSaveApplicationUpdate(app)}
-                      className="inline-flex items-center gap-1 px-3.5 py-2 bg-[#7C1D26] hover:bg-[#93242F] text-white text-xs font-medium cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-1 px-3.5 py-2 bg-[#B08639] hover:bg-[#9A732E] text-[#0F172A] text-xs font-semibold cursor-pointer whitespace-nowrap"
                     >
                       <Check className="w-3.5 h-3.5" />
                       Save
@@ -320,19 +333,19 @@ export function ChamberAdminDesk({ isAdmin }: ChamberAdminDeskProps) {
         {activeTab === 'evidence' && (
           <div className="space-y-4">
             {evidenceList.length === 0 ? (
-              <p className="text-sm text-stone-400">No case evidence documents uploaded yet.</p>
+              <p className="text-sm text-slate-400">No case evidence documents uploaded yet.</p>
             ) : (
               evidenceList.map((ev) => (
                 <div
                   key={ev.evidenceId}
-                  className="bg-stone-900/90 border border-stone-800 p-5 flex flex-wrap items-center justify-between gap-4"
+                  className="bg-slate-900/90 border border-slate-800 p-5 flex flex-wrap items-center justify-between gap-4"
                 >
                   <div className="space-y-1">
-                    <div className="text-xs font-mono text-[#D4B06A]">
+                    <div className="text-xs font-mono text-[#D4AF6A]">
                       {ev.evidenceId} · {ev.caseReference} · {EVIDENCE_STATUS_LABELS[ev.reviewStatus]}
                     </div>
                     <div className="text-base font-semibold text-white">{ev.documentTitle}</div>
-                    <div className="text-xs text-stone-300">
+                    <div className="text-xs text-slate-300">
                       Uploaded by {ev.uploaderName} ({ev.uploaderPhone}) · SHA-256:{' '}
                       <span className="font-mono">{ev.sha256Hash.slice(0, 16)}...</span>
                     </div>
@@ -343,7 +356,7 @@ export function ChamberAdminDesk({ isAdmin }: ChamberAdminDeskProps) {
                       onClick={() =>
                         void downloadAuthenticatedEvidence(ev.storageKey, ev.originalFileName)
                       }
-                      className="inline-flex items-center gap-1.5 px-3 py-2 bg-stone-800 hover:bg-stone-700 text-xs text-white cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-xs text-white cursor-pointer whitespace-nowrap"
                     >
                       <Download className="w-3.5 h-3.5" />
                       Download File
@@ -352,7 +365,7 @@ export function ChamberAdminDesk({ isAdmin }: ChamberAdminDeskProps) {
                       type="button"
                       disabled={savingId === ev.evidenceId}
                       onClick={() => void handleUpdateEvidenceStatus(ev, 'verified_by_chamber')}
-                      className="px-3 py-2 bg-[#7C1D26] hover:bg-[#93242F] text-xs text-white cursor-pointer whitespace-nowrap"
+                      className="px-3 py-2 bg-[#B08639] hover:bg-[#9A732E] text-xs font-semibold text-[#0F172A] cursor-pointer whitespace-nowrap"
                     >
                       Mark Verified
                     </button>
@@ -366,28 +379,28 @@ export function ChamberAdminDesk({ isAdmin }: ChamberAdminDeskProps) {
         {activeTab === 'inquiries' && (
           <div className="space-y-4">
             {inquiries.length === 0 ? (
-              <p className="text-sm text-stone-400">No consultation requests submitted yet.</p>
+              <p className="text-sm text-slate-400">No consultation requests submitted yet.</p>
             ) : (
               inquiries.map((inq) => (
                 <div
                   key={inq.inquiryId}
-                  className="bg-stone-900/90 border border-stone-800 p-5 flex flex-wrap items-start justify-between gap-4"
+                  className="bg-slate-900/90 border border-slate-800 p-5 flex flex-wrap items-start justify-between gap-4"
                 >
                   <div className="space-y-1.5 max-w-2xl">
-                    <div className="text-xs font-mono text-[#D4B06A]">
+                    <div className="text-xs font-mono text-[#D4AF6A]">
                       {inq.inquiryId} · {inq.caseCategory} · {inq.status.toUpperCase()}
                     </div>
                     <div className="text-base font-semibold text-white">
                       {inq.clientName} · {inq.phone} ({inq.preferredMode.replace('_', ' ')})
                     </div>
-                    <p className="text-xs text-stone-300 leading-relaxed">{inq.summary}</p>
+                    <p className="text-xs text-slate-300 leading-relaxed">{inq.summary}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       disabled={savingId === inq.inquiryId}
                       onClick={() => void handleUpdateInquiryStatus(inq.inquiryId, 'scheduled')}
-                      className="px-3.5 py-2 bg-[#7C1D26] hover:bg-[#93242F] text-xs text-white cursor-pointer whitespace-nowrap"
+                      className="px-3.5 py-2 bg-[#B08639] hover:bg-[#9A732E] text-xs font-semibold text-[#0F172A] cursor-pointer whitespace-nowrap"
                     >
                       Mark Scheduled
                     </button>

@@ -40,21 +40,21 @@ export class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#FAF8F4] flex items-center justify-center p-6">
-          <div className="max-w-lg w-full bg-white border border-[#E5DFD5] p-8">
-            <div className="flex items-center gap-3 text-[#7C1D26] mb-4">
+        <div className="min-h-screen bg-[#F7F8FA] flex items-center justify-center p-6">
+          <div className="max-w-lg w-full bg-white border border-slate-200 p-8">
+            <div className="flex items-center gap-3 text-[#991B1B] mb-4">
               <AlertTriangle className="w-5 h-5 shrink-0" />
-              <h2 className="font-serif text-2xl font-semibold text-[#181614]">
+              <h2 className="font-serif text-2xl font-semibold text-[#0F172A]">
                 Chamber Portal Interrupted
               </h2>
             </div>
-            <p className="text-sm text-[#57524C] leading-relaxed mb-6">
+            <p className="text-sm text-slate-600 leading-relaxed mb-6">
               {this.state.errorMessage}
             </p>
             <button
               type="button"
               onClick={this.handleReset}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#7C1D26] text-white text-sm font-medium hover:bg-[#63161D] transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#0F172A] text-white text-sm font-medium hover:bg-[#1E293B] transition-colors cursor-pointer whitespace-nowrap"
             >
               <RotateCcw className="w-4 h-4" />
               Reload View
