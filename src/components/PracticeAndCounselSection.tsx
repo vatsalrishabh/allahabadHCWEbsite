@@ -1,8 +1,14 @@
 import { useState } from 'react';
 import type { User } from 'firebase/auth';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
-import { CheckCircle2, PhoneCall, Scale, Send } from 'lucide-react';
+import { CheckCircle2, MessageCircle, PhoneCall, Scale, Send } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '../firebase';
+import {
+  getOfficialWhatsAppHref,
+  OFFICIAL_PHONE_DISPLAY,
+  OFFICIAL_PHONE_NUMBER,
+  OFFICIAL_TEL_HREF,
+} from '../lib/contact';
 
 interface PracticeAndCounselSectionProps {
   user: User | null;
@@ -189,10 +195,30 @@ export function PracticeAndCounselSection({
                   <div className="flex justify-between gap-2">
                     <dt className="text-slate-500">Direct Phone</dt>
                     <dd className="font-mono tabular-nums text-[#9A732E] font-medium">
-                      9935761632
+                      <a href={OFFICIAL_TEL_HREF} className="hover:underline">
+                        {OFFICIAL_PHONE_NUMBER}
+                      </a>
                     </dd>
                   </div>
                 </dl>
+                <div className="pt-3 grid grid-cols-2 gap-2">
+                  <a
+                    href={OFFICIAL_TEL_HREF}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-[#0F172A] text-white text-xs font-medium hover:bg-[#1E293B] transition-colors"
+                  >
+                    <PhoneCall className="w-3.5 h-3.5 text-[#D4AF6A]" />
+                    Call Now
+                  </a>
+                  <a
+                    href={getOfficialWhatsAppHref()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-[#15803D] text-white text-xs font-medium hover:bg-[#166534] transition-colors"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    WhatsApp
+                  </a>
+                </div>
               </div>
             </div>
           </div>
@@ -243,10 +269,32 @@ export function PracticeAndCounselSection({
             <p className="text-sm text-slate-600 leading-relaxed">
               Submit your case summary to arrange an in-person meeting at Chamber No. 4 (High Court Allahabad), at the Salori Office (8A/2, Salori, Allahabad), or a direct telephone consultation.
             </p>
-            <div className="pt-4 border-t border-slate-200 space-y-2 text-sm text-[#0F172A]">
+            <div className="pt-4 border-t border-slate-200 space-y-3 text-sm text-[#0F172A]">
               <div className="flex items-center gap-2 font-mono tabular-nums">
                 <PhoneCall className="w-4 h-4 text-[#B08639]" />
-                <span>Office & Mobile: 9935761632</span>
+                <a href={OFFICIAL_TEL_HREF} className="hover:text-[#9A732E] transition-colors">
+                  Office & Mobile: {OFFICIAL_PHONE_DISPLAY}
+                </a>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <a
+                  href={OFFICIAL_TEL_HREF}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#0F172A] text-white text-xs font-medium hover:bg-[#1E293B] transition-colors"
+                >
+                  <PhoneCall className="w-3.5 h-3.5 text-[#D4AF6A]" />
+                  Call {OFFICIAL_PHONE_NUMBER}
+                </a>
+                <a
+                  href={getOfficialWhatsAppHref(
+                    'Namaste Advocate Dinesh Chandra Dwivedi Ji, I want to schedule a legal consultation for my case.',
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#15803D] text-white text-xs font-medium hover:bg-[#166534] transition-colors"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  WhatsApp Brief
+                </a>
               </div>
               <p className="text-xs text-slate-500">
                 High Court Chamber Hours: 10:00 AM – 4:30 PM · Salori Office Evening: 6:00 PM – 9:00 PM

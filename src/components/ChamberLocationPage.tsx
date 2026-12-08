@@ -1,6 +1,11 @@
-import { Building2, Clock, MapPin, Phone } from 'lucide-react';
+import { Building2, Clock, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { ChamberAdminDesk } from './ChamberAdminDesk';
 import { ChamberMapSection } from './ChamberMapSection';
+import {
+  getOfficialWhatsAppHref,
+  OFFICIAL_PHONE_DISPLAY,
+  OFFICIAL_TEL_HREF,
+} from '../lib/contact';
 import type { AppRoute } from '../lib/router';
 
 interface ChamberLocationPageProps {
@@ -65,18 +70,36 @@ export function ChamberLocationPage({ isAdmin, onNavigate }: ChamberLocationPage
               <span>Office & Mobile Telephone</span>
             </div>
             <h2 className="font-serif text-2xl font-semibold font-mono tabular-nums text-[#0F172A]">
-              +91 9935761632
+              <a href={OFFICIAL_TEL_HREF} className="hover:text-[#9A732E] transition-colors">
+                {OFFICIAL_PHONE_DISPLAY}
+              </a>
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed">
               Direct chamber office and mobile line for urgent bail/stay briefings, Speed Post dispatch follow-ups, and consultation scheduling.
             </p>
-            <div className="pt-2">
+            <div className="pt-2 flex flex-wrap items-center gap-2.5">
+              <a
+                href={OFFICIAL_TEL_HREF}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#0F172A] text-white text-xs font-medium hover:bg-[#1E293B] transition-colors whitespace-nowrap"
+              >
+                <Phone className="w-3.5 h-3.5 text-[#D4AF6A]" />
+                Call Now
+              </a>
+              <a
+                href={getOfficialWhatsAppHref()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#15803D] text-white text-xs font-medium hover:bg-[#166534] transition-colors whitespace-nowrap"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                WhatsApp
+              </a>
               <button
                 type="button"
                 onClick={() => onNavigate('/practice')}
                 className="text-xs font-medium text-[#9A732E] hover:underline cursor-pointer"
               >
-                Book an Appointment Online →
+                Book Online →
               </button>
             </div>
           </div>

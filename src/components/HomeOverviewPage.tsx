@@ -6,10 +6,18 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
+  MessageCircle,
+  PhoneCall,
   Scale,
   Search,
   ShieldCheck,
 } from 'lucide-react';
+import {
+  getOfficialWhatsAppHref,
+  OFFICIAL_PHONE_DISPLAY,
+  OFFICIAL_PHONE_NUMBER,
+  OFFICIAL_TEL_HREF,
+} from '../lib/contact';
 import {
   calculateCertifiedCopyFee,
   FEE_SCHEDULE,
@@ -267,8 +275,19 @@ export function HomeOverviewPage({
             </div>
             <div className="p-5 space-y-1">
               <div className="text-xs text-slate-400">Salori Office & Direct Mobile</div>
-              <div className="font-mono text-sm font-semibold tabular-nums text-[#D4AF6A]">
-                9935761632 · 8A/2, Salori
+              <div className="font-mono text-sm font-semibold tabular-nums text-[#D4AF6A] flex flex-wrap items-center gap-2">
+                <a href={OFFICIAL_TEL_HREF} className="hover:underline">
+                  {OFFICIAL_PHONE_NUMBER}
+                </a>
+                <span className="text-slate-500">·</span>
+                <a
+                  href={getOfficialWhatsAppHref()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-emerald-400 hover:underline font-sans text-xs"
+                >
+                  WhatsApp
+                </a>
               </div>
             </div>
           </div>
@@ -560,16 +579,34 @@ export function HomeOverviewPage({
             <div className="flex items-center gap-3">
               <ShieldCheck className="w-5 h-5 text-[#B08639] shrink-0" />
               <span className="text-sm text-[#0F172A] font-medium">
-                Direct assistance available at Chamber No. 4 or +91 9935761632.
+                Direct assistance available at Chamber No. 4 or {OFFICIAL_PHONE_DISPLAY}.
               </span>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('/chamber')}
-              className="px-4 py-2 border border-slate-300 text-xs font-medium text-[#0F172A] hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap"
-            >
-              Chamber Locations & Live Map Directions
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <a
+                href={OFFICIAL_TEL_HREF}
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0F172A] text-white text-xs font-medium hover:bg-[#1E293B] transition-colors whitespace-nowrap"
+              >
+                <PhoneCall className="w-3.5 h-3.5 text-[#D4AF6A]" />
+                Call Now
+              </a>
+              <a
+                href={getOfficialWhatsAppHref()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#15803D] text-white text-xs font-medium hover:bg-[#166534] transition-colors whitespace-nowrap"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                WhatsApp
+              </a>
+              <button
+                type="button"
+                onClick={() => onNavigate('/chamber')}
+                className="px-4 py-2 border border-slate-300 text-xs font-medium text-[#0F172A] hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                Chamber Locations & Map
+              </button>
+            </div>
           </div>
         </div>
       </section>

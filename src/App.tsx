@@ -2,7 +2,16 @@ import { useEffect, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { collection, doc, getDoc, limit, onSnapshot, query } from 'firebase/firestore';
 import { AnimatePresence, motion } from 'motion/react';
-import { AlertTriangle, Bell, LogIn, LogOut, Menu, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Bell,
+  LogIn,
+  LogOut,
+  Menu,
+  MessageCircle,
+  PhoneCall,
+  X,
+} from 'lucide-react';
 import {
   ADMIN_EMAIL,
   auth,
@@ -21,6 +30,12 @@ import { EvidenceVaultSection } from './components/EvidenceVaultSection';
 import { PracticeAndCounselSection } from './components/PracticeAndCounselSection';
 import { ChamberLocationPage } from './components/ChamberLocationPage';
 import { LegalWorkspacePage } from './components/LegalWorkspacePage';
+import {
+  getOfficialWhatsAppHref,
+  OFFICIAL_PHONE_DISPLAY,
+  OFFICIAL_PHONE_NUMBER,
+  OFFICIAL_TEL_HREF,
+} from './lib/contact';
 import { useAppRoute, type AppRoute } from './lib/router';
 import type { DeliveryMode, ProcessingTier } from './lib/pricing';
 import type { ChamberRole, ChamberTaskRecord } from './types/legal';
@@ -313,8 +328,16 @@ function AdvocatePortalApp() {
                 )}
               </>
             ) : (
-              <span>
-                High Court Chamber No. 4 · Office: 8A/2, Salori, Allahabad · Direct: 9935761632
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span>High Court Chamber No. 4 · Office: 8A/2, Salori, Allahabad</span>
+                <span aria-hidden="true">·</span>
+                <a
+                  href={OFFICIAL_TEL_HREF}
+                  className="inline-flex items-center gap-1 font-mono font-medium text-[#0F172A] hover:text-[#9A732E] transition-colors"
+                >
+                  <PhoneCall className="w-3 h-3 text-[#B08639]" />
+                  {OFFICIAL_PHONE_NUMBER}
+                </a>
               </span>
             )}
             {authError && (
@@ -322,11 +345,29 @@ function AdvocatePortalApp() {
             )}
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            <a
+              href={OFFICIAL_TEL_HREF}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-slate-300 text-xs font-medium text-[#0F172A] hover:border-[#B08639] hover:text-[#9A732E] transition-colors whitespace-nowrap"
+              aria-label={`Call Advocate Dinesh Chandra Dwivedi at ${OFFICIAL_PHONE_DISPLAY}`}
+            >
+              <PhoneCall className="w-3.5 h-3.5 text-[#B08639]" />
+              <span>Call</span>
+            </a>
+            <a
+              href={getOfficialWhatsAppHref()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#15803D] text-white text-xs font-medium hover:bg-[#166534] transition-colors whitespace-nowrap"
+              aria-label={`WhatsApp Advocate Dinesh Chandra Dwivedi at ${OFFICIAL_PHONE_DISPLAY}`}
+            >
+              <MessageCircle className="w-3.5 h-3.5" />
+              <span>WhatsApp</span>
+            </a>
             <button
               type="button"
               onClick={() => go('/evidence-vault')}
-              className="hidden sm:inline-block text-xs font-medium text-[#0F172A] hover:text-[#9A732E] cursor-pointer whitespace-nowrap"
+              className="hidden sm:inline-block text-xs font-medium text-[#0F172A] hover:text-[#9A732E] cursor-pointer whitespace-nowrap ml-1"
             >
               Upload Evidence
             </button>
@@ -437,7 +478,18 @@ function AdvocatePortalApp() {
             <span aria-hidden="true"> · </span>
             <span className="font-mono">10545 · A/D0646/2013</span>
             <span aria-hidden="true"> · </span>
-            <span className="font-mono">9935761632</span>
+            <a href={OFFICIAL_TEL_HREF} className="font-mono hover:text-white underline-offset-2 hover:underline">
+              {OFFICIAL_PHONE_NUMBER}
+            </a>
+            <span aria-hidden="true"> · </span>
+            <a
+              href={getOfficialWhatsAppHref()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-emerald-400 hover:text-emerald-300 underline-offset-2 hover:underline"
+            >
+              WhatsApp Chamber
+            </a>
           </div>
           <div className="flex flex-wrap items-center gap-5">
             {FOOTER_LINKS.map((item) => (
@@ -456,6 +508,32 @@ function AdvocatePortalApp() {
           </div>
         </div>
       </footer>
+
+      {/* Persistent One-Click Call & WhatsApp Floating Quick Dock */}
+      <div
+        className="fixed bottom-5 right-5 z-40 flex items-center gap-2 shadow-xl"
+        role="region"
+        aria-label="Direct Call and WhatsApp Actions"
+      >
+        <a
+          href={OFFICIAL_TEL_HREF}
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0F172A] text-white border border-[#B08639]/60 text-xs font-medium hover:bg-[#1E293B] transition-colors whitespace-nowrap"
+          aria-label={`One-click call ${OFFICIAL_PHONE_DISPLAY}`}
+        >
+          <PhoneCall className="w-4 h-4 text-[#D4AF6A] shrink-0" />
+          <span className="font-mono tabular-nums">{OFFICIAL_PHONE_NUMBER}</span>
+        </a>
+        <a
+          href={getOfficialWhatsAppHref()}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#15803D] text-white border border-emerald-500/40 text-xs font-medium hover:bg-[#166534] transition-colors whitespace-nowrap"
+          aria-label={`One-click WhatsApp ${OFFICIAL_PHONE_DISPLAY}`}
+        >
+          <MessageCircle className="w-4 h-4 shrink-0" />
+          <span>WhatsApp</span>
+        </a>
+      </div>
     </div>
   );
 }
