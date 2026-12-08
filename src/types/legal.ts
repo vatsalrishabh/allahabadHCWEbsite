@@ -19,6 +19,23 @@ export type InquiryStatus = 'new' | 'scheduled' | 'archived';
 export type ApplicantRole = 'Petitioner' | 'Respondent';
 export type ReferenceType = 'None' | 'FIR' | 'ST';
 
+export type ChamberRole = 'advocate_admin' | 'stenographer' | 'client';
+
+export type DraftType =
+  | 'Writ Petition'
+  | 'Bail Application'
+  | 'Stay Application'
+  | 'Section 482 / BNSS'
+  | 'Counter / Rejoinder Affidavit'
+  | 'Civil / Appeal Draft'
+  | 'Legal Notice';
+
+export type DraftStatus = 'drafting' | 'under_review' | 'ready_for_filing' | 'filed';
+
+export type HearingStatus = 'upcoming' | 'completed' | 'adjourned';
+export type TaskPriority = 'urgent' | 'high' | 'normal';
+export type TaskStatus = 'pending' | 'in_progress' | 'done';
+
 export interface CopyApplicationRecord {
   applicationId: string;
   ownerId: string;
@@ -84,6 +101,9 @@ export interface EvidenceSubmissionRecord {
   caseReference: string;
   caseCategory: string;
   documentTitle: string;
+  annexureNumber: string;
+  isBlurry: boolean;
+  blurReason: string;
   documentDescription: string;
   originalFileName: string;
   mimeType: string;
@@ -111,6 +131,93 @@ export interface CaseInquiryRecord {
   updatedAt: Timestamp;
 }
 
+export interface ChamberStaffRecord {
+  staffId: string;
+  email: string;
+  displayName: string;
+  role: 'stenographer';
+  active: boolean;
+  addedByUid: string;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export interface LitigationDraftRecord {
+  draftId: string;
+  ownerId: string;
+  clientName: string;
+  clientPhone: string;
+  clientEmail: string;
+  petitionNumber: string;
+  draftType: DraftType;
+  title: string;
+  draftContent: string;
+  googleDocId: string;
+  googleDocUrl: string;
+  driveFolderId: string;
+  allowClientEdit: boolean;
+  status: DraftStatus;
+  lastEditedByEmail: string;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export interface CourtHearingRecord {
+  hearingId: string;
+  ownerId: string;
+  clientName: string;
+  clientEmail: string;
+  clientPhone: string;
+  petitionNumber: string;
+  caseTitle: string;
+  hearingDateIso: string;
+  courtRoom: string;
+  purpose: string;
+  meetLink: string;
+  googleEventId: string;
+  status: HearingStatus;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export interface ChamberTaskRecord {
+  taskId: string;
+  ownerId: string;
+  title: string;
+  caseReference: string;
+  priority: TaskPriority;
+  assignedTo: 'advocate_admin' | 'stenographer';
+  dueDate: string;
+  status: TaskStatus;
+  notes: string;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export interface CounselFeeRecord {
+  feeId: string;
+  ownerId: string;
+  clientName: string;
+  caseReference: string;
+  matterCategory: string;
+  amountInr: number;
+  paymentStatus: 'paid' | 'pending';
+  recordedDate: string;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export interface ChamberMessageRecord {
+  messageId: string;
+  ownerId: string;
+  clientEmail: string;
+  senderName: string;
+  senderRole: ChamberRole;
+  caseReference: string;
+  body: string;
+  createdAt: Timestamp;
+}
+
 export const COPY_STATUS_LABELS: Record<CopyStatus, string> = {
   received: 'Application Received & Fee Verified',
   applied_at_registry: 'Applied at High Court Registry',
@@ -125,3 +232,13 @@ export const EVIDENCE_STATUS_LABELS: Record<EvidenceReviewStatus, string> = {
   under_review: 'Under Chamber Review',
   verified_by_chamber: 'Verified for Brief Filing',
 };
+
+export const DRAFT_TYPE_OPTIONS: DraftType[] = [
+  'Writ Petition',
+  'Bail Application',
+  'Stay Application',
+  'Section 482 / BNSS',
+  'Counter / Rejoinder Affidavit',
+  'Civil / Appeal Draft',
+  'Legal Notice',
+];

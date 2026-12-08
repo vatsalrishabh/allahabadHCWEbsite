@@ -27,6 +27,8 @@ const firebaseConfigRaw = fs.existsSync(firebaseConfigPath)
   ? JSON.parse(fs.readFileSync(firebaseConfigPath, 'utf8'))
   : {};
 const FIREBASE_API_KEY: string = firebaseConfigRaw.apiKey || '';
+const FIREBASE_PROJECT_ID: string = firebaseConfigRaw.projectId || '';
+const FIRESTORE_DATABASE_ID: string = firebaseConfigRaw.firestoreDatabaseId || '(default)';
 
 const UPLOAD_ROOT = path.resolve(__dirname, 'uploads');
 const EVIDENCE_DIR = path.resolve(UPLOAD_ROOT, 'evidence');
@@ -40,6 +42,7 @@ interface VerifiedAuthUser {
   email: string;
   emailVerified: boolean;
   displayName?: string;
+  idToken: string;
 }
 
 interface PendingPaymentOrder {
@@ -93,9 +96,41 @@ async function verifyFirebaseIdToken(req: Request): Promise<VerifiedAuthUser | n
       email: user.email,
       emailVerified: Boolean(user.emailVerified),
       displayName: user.displayName,
+      idToken,
     };
   } catch {
     return null;
+  }
+}
+
+async function verifyStenographerAccess(user: VerifiedAuthUser): Promise<boolean> {
+  if (!user.emailVerified || !FIREBASE_PROJECT_ID) return false;
+  const staffId = user.email.trim().toLowerCase().replace(/[^a-z0-9]/g, '_');
+  if (!staffId) return false;
+  try {
+    const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+      FIREBASE_PROJECT_ID,
+    )}/databases/${encodeURIComponent(
+      FIRESTORE_DATABASE_ID,
+    )}/documents/chamber_staff/${encodeURIComponent(staffId)}`;
+    const res = await fetch(url, {
+      headers: {
+        Authorization: `Bearer ${user.idToken}`,
+      },
+    });
+    if (!res.ok) return false;
+    const docData = (await res.json()) as {
+      fields?: {
+        active?: { booleanValue?: boolean };
+        role?: { stringValue?: string };
+      };
+    };
+    return (
+      docData.fields?.active?.booleanValue === true &&
+      docData.fields?.role?.stringValue === 'stenographer'
+    );
+  } catch {
+    return false;
   }
 }
 
@@ -170,6 +205,7 @@ async function startServer() {
       { path: '/certified-copies', priority: '0.95', freq: 'daily' },
       { path: '/track-status', priority: '0.90', freq: 'daily' },
       { path: '/practice', priority: '0.90', freq: 'weekly' },
+      { path: '/workspace', priority: '0.88', freq: 'daily' },
       { path: '/evidence-vault', priority: '0.85', freq: 'weekly' },
       { path: '/chamber', priority: '0.85', freq: 'monthly' },
     ];
@@ -398,7 +434,8 @@ async function startServer() {
 
     const isOwner = meta.ownerUid === user.localId;
     const isAdmin = user.email === ADMIN_EMAIL && user.emailVerified;
-    if (!isOwner && !isAdmin) {
+    const isSteno = !isOwner && !isAdmin ? await verifyStenographerAccess(user) : false;
+    if (!isOwner && !isAdmin && !isSteno) {
       res.status(403).json({ error: 'Access denied to this evidence file.' });
       return;
     }

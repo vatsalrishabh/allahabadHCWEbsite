@@ -1,14 +1,18 @@
 import { useEffect, useState } from 'react';
-import {
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut,
-  type User,
-} from 'firebase/auth';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import { collection, doc, getDoc, limit, onSnapshot, query } from 'firebase/firestore';
 import { AnimatePresence, motion } from 'motion/react';
-import { LogIn, LogOut, Menu, X } from 'lucide-react';
-import { ADMIN_EMAIL, auth } from './firebase';
+import { AlertTriangle, Bell, LogIn, LogOut, Menu, X } from 'lucide-react';
+import {
+  ADMIN_EMAIL,
+  auth,
+  db,
+  emailToStaffId,
+  getWorkspaceAccessToken,
+  signInWithGoogleWorkspace,
+  signOutChamberSession,
+  subscribeWorkspaceToken,
+} from './firebase';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { HomeOverviewPage } from './components/HomeOverviewPage';
 import { CertifiedCopyPortal } from './components/CertifiedCopyPortal';
@@ -16,15 +20,23 @@ import { LiveTrackerSection } from './components/LiveTrackerSection';
 import { EvidenceVaultSection } from './components/EvidenceVaultSection';
 import { PracticeAndCounselSection } from './components/PracticeAndCounselSection';
 import { ChamberLocationPage } from './components/ChamberLocationPage';
+import { LegalWorkspacePage } from './components/LegalWorkspacePage';
 import { useAppRoute, type AppRoute } from './lib/router';
 import type { DeliveryMode, ProcessingTier } from './lib/pricing';
+import type { ChamberRole, ChamberTaskRecord } from './types/legal';
 
+// Strict 3-Zone Top Bar: 5 clean single-line navigation links
 const NAV_ITEMS: Array<{ route: AppRoute; label: string }> = [
   { route: '/practice', label: 'Practice' },
   { route: '/certified-copies', label: 'Certified Copies' },
   { route: '/track-status', label: 'Track Status' },
-  { route: '/evidence-vault', label: 'Evidence Vault' },
+  { route: '/workspace', label: 'Workspace' },
   { route: '/chamber', label: 'Chamber' },
+];
+
+const FOOTER_LINKS: Array<{ route: AppRoute; label: string }> = [
+  ...NAV_ITEMS,
+  { route: '/evidence-vault', label: 'Evidence Vault' },
 ];
 
 function AdvocatePortalApp() {
@@ -32,6 +44,13 @@ function AdvocatePortalApp() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [role, setRole] = useState<ChamberRole>('client');
+  const [workspaceToken, setWorkspaceToken] = useState<string | null>(() =>
+    getWorkspaceAccessToken(),
+  );
+  const [pendingWorkCount, setPendingWorkCount] = useState<number>(0);
+  const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
+
   const [latestTrackingId, setLatestTrackingId] = useState<string>('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [copyPreset, setCopyPreset] = useState<{
@@ -41,20 +60,82 @@ function AdvocatePortalApp() {
   } | null>(null);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+    const unsubAuth = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
       setAuthReady(true);
     });
-    return unsubscribe;
+    const unsubToken = subscribeWorkspaceToken((token) => {
+      setWorkspaceToken(token);
+    });
+    const onQuotaExceeded = () => setMapsQuotaExceeded(true);
+    window.addEventListener('gmp-quota-exceeded', onQuotaExceeded);
+
+    return () => {
+      unsubAuth();
+      unsubToken();
+      window.removeEventListener('gmp-quota-exceeded', onQuotaExceeded);
+    };
   }, []);
+
+  // Resolve 3-tier RBAC Role (Advocate Admin > Authorized Stenographer > Client)
+  useEffect(() => {
+    let cancelled = false;
+    async function resolveChamberRole() {
+      if (!user || !user.emailVerified || !user.email) {
+        if (!cancelled) setRole('client');
+        return;
+      }
+      if (user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+        if (!cancelled) setRole('advocate_admin');
+        return;
+      }
+      try {
+        const staffRef = doc(db, 'chamber_staff', emailToStaffId(user.email));
+        const staffSnap = await getDoc(staffRef);
+        if (!cancelled) {
+          const data = staffSnap.data() as { active?: boolean; role?: string } | undefined;
+          if (staffSnap.exists() && data?.active === true && data?.role === 'stenographer') {
+            setRole('stenographer');
+          } else {
+            setRole('client');
+          }
+        }
+      } catch {
+        if (!cancelled) setRole('client');
+      }
+    }
+    void resolveChamberRole();
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  // Live Pending Work Notifications counter for Advocate Admin & Stenographers
+  useEffect(() => {
+    if (role !== 'advocate_admin' && role !== 'stenographer') {
+      setPendingWorkCount(0);
+      return;
+    }
+    const unsub = onSnapshot(
+      query(collection(db, 'chamber_tasks'), limit(50)),
+      (snap) => {
+        const openCount = snap.docs
+          .map((d) => d.data() as ChamberTaskRecord)
+          .filter((t) => t.status !== 'done').length;
+        setPendingWorkCount(openCount);
+      },
+      () => {
+        setPendingWorkCount(0);
+      },
+    );
+    return unsub;
+  }, [role]);
 
   async function handleGoogleSignIn(): Promise<User | null> {
     setAuthError(null);
     try {
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: 'select_account' });
-      const cred = await signInWithPopup(auth, provider);
-      return cred.user;
+      const res = await signInWithGoogleWorkspace(true);
+      return res.user;
     } catch (err) {
       setAuthError(
         err instanceof Error ? err.message : 'Google Sign-In was cancelled or blocked.',
@@ -64,12 +145,11 @@ function AdvocatePortalApp() {
   }
 
   async function handleSignOut() {
-    await signOut(auth);
+    await signOutChamberSession();
   }
 
-  const isAdmin = Boolean(
-    user && user.email === ADMIN_EMAIL && user.emailVerified,
-  );
+  const isAdmin = role === 'advocate_admin';
+  const isChamberTeam = role === 'advocate_admin' || role === 'stenographer';
 
   function go(target: AppRoute) {
     setMobileMenuOpen(false);
@@ -78,6 +158,24 @@ function AdvocatePortalApp() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F7F8FA] text-[#0F172A]">
+      {mapsQuotaExceeded && (
+        <div className="bg-amber-950 text-amber-100 px-6 py-2.5 text-xs flex items-center justify-between gap-4 border-b border-amber-800">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-[#D4AF6A] shrink-0" />
+            <span>
+              Interactive Google Maps preview has reached its daily demo quota. Chamber address navigation and external Google Maps direction links remain available.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setMapsQuotaExceeded(false)}
+            className="underline text-amber-200 hover:text-white cursor-pointer shrink-0"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {/* Strict 3-Zone Top Bar Contract */}
       <header className="border-b border-slate-200 bg-white/95 backdrop-blur-sm sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-8">
@@ -140,7 +238,7 @@ function AdvocatePortalApp() {
         {/* Mobile Drawer */}
         {mobileMenuOpen && (
           <div className="md:hidden border-t border-slate-200 bg-white px-6 py-4 space-y-2">
-            {NAV_ITEMS.map((item) => (
+            {FOOTER_LINKS.map((item) => (
               <a
                 key={item.route}
                 href={item.route}
@@ -166,38 +264,72 @@ function AdvocatePortalApp() {
         )}
       </header>
 
-      {/* Account & Session Strip (below top bar, never cluttering header) */}
+      {/* Account, Role & Pending Work Strip */}
       <div className="border-b border-slate-200 bg-slate-100/80">
         <div className="max-w-7xl mx-auto px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs text-slate-600">
+          <div className="text-xs text-slate-600 flex flex-wrap items-center gap-2">
             {authReady && user ? (
-              <span>
-                Portal Session:{' '}
-                <strong className="text-[#0F172A]">{user.displayName || user.email}</strong>
+              <>
+                <span>
+                  Session:{' '}
+                  <strong className="text-[#0F172A]">{user.displayName || user.email}</strong>
+                  {' · '}
+                  <span className="font-mono text-[#9A732E]">
+                    {role === 'advocate_admin'
+                      ? 'Advocate Admin'
+                      : role === 'stenographer'
+                        ? 'Chamber Stenographer'
+                        : 'Client Access'}
+                  </span>
+                </span>
+
+                {isChamberTeam && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <button
+                      type="button"
+                      onClick={() => go('/workspace')}
+                      className="inline-flex items-center gap-1 text-[#0F172A] font-medium hover:text-[#9A732E] cursor-pointer"
+                    >
+                      <Bell className="w-3.5 h-3.5 text-[#B08639]" />
+                      <span className="tabular-nums">
+                        Pending Works ({pendingWorkCount})
+                      </span>
+                    </button>
+                  </>
+                )}
+
                 {isAdmin && (
                   <>
-                    {' · '}
+                    <span aria-hidden="true">·</span>
                     <button
                       type="button"
                       onClick={() => go('/chamber')}
                       className="text-[#9A732E] font-medium underline cursor-pointer"
                     >
-                      Open Chamber Admin Desk
+                      Chamber Admin Desk
                     </button>
                   </>
                 )}
-              </span>
+              </>
             ) : (
               <span>
                 High Court Chamber No. 4 · Office: 8A/2, Salori, Allahabad · Direct: 9935761632
               </span>
             )}
             {authError && (
-              <span className="block text-rose-700 mt-0.5">{authError}</span>
+              <span className="block w-full text-rose-700 mt-0.5">{authError}</span>
             )}
           </div>
 
-          <div>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => go('/evidence-vault')}
+              className="hidden sm:inline-block text-xs font-medium text-[#0F172A] hover:text-[#9A732E] cursor-pointer whitespace-nowrap"
+            >
+              Upload Evidence
+            </button>
             {user ? (
               <button
                 type="button"
@@ -260,6 +392,16 @@ function AdvocatePortalApp() {
               />
             )}
 
+            {route === '/workspace' && (
+              <LegalWorkspacePage
+                user={user}
+                authReady={authReady}
+                role={role}
+                workspaceToken={workspaceToken}
+                onRequireSignIn={handleGoogleSignIn}
+              />
+            )}
+
             {route === '/evidence-vault' && (
               <EvidenceVaultSection
                 user={user}
@@ -298,7 +440,7 @@ function AdvocatePortalApp() {
             <span className="font-mono">9935761632</span>
           </div>
           <div className="flex flex-wrap items-center gap-5">
-            {NAV_ITEMS.map((item) => (
+            {FOOTER_LINKS.map((item) => (
               <a
                 key={item.route}
                 href={item.route}

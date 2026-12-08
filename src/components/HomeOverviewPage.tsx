@@ -142,6 +142,13 @@ export function HomeOverviewPage({
                   <Search className="w-4 h-4 text-[#D4AF6A]" />
                   Track Application Live
                 </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/workspace')}
+                  className="inline-flex items-center gap-2 px-5 py-3.5 border border-[#D4AF6A]/40 bg-slate-900/80 text-sm font-medium text-[#D4AF6A] hover:bg-slate-800 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  Client & Chamber Workspace
+                </button>
               </div>
             </div>
 
@@ -497,20 +504,29 @@ export function HomeOverviewPage({
               <div className="space-y-3">
                 <div className="text-xs font-mono text-[#B08639]">03.</div>
                 <h3 className="font-serif text-2xl font-semibold text-[#0F172A]">
-                  Encrypted Case Evidence Vault
+                  Litigation Workspace, Docs & Google Meet
                 </h3>
                 <p className="text-sm text-slate-600 leading-relaxed">
-                  Submit confidential FIRs, sale deeds, affidavits, and lower-court records directly to Chamber No. 4 with automatic SHA-256 verification.
+                  Role-isolated client briefs and Writ/Bail drafts synced with Google Docs & Drive, upcoming court hearing calendars, Google Meet links, and Annexure evidence review.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('/evidence-vault')}
-                className="inline-flex items-center gap-2 text-sm font-medium text-[#0F172A] hover:text-[#B08639] transition-colors cursor-pointer"
-              >
-                Open Evidence Vault
-                <ArrowRight className="w-4 h-4" />
-              </button>
+              <div className="flex flex-wrap items-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/workspace')}
+                  className="inline-flex items-center gap-2 text-sm font-medium text-[#0F172A] hover:text-[#B08639] transition-colors cursor-pointer"
+                >
+                  Open Workspace
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/evidence-vault')}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-[#0F172A] transition-colors cursor-pointer"
+                >
+                  Upload Evidence →
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -552,7 +568,7 @@ export function HomeOverviewPage({
               onClick={() => onNavigate('/chamber')}
               className="px-4 py-2 border border-slate-300 text-xs font-medium text-[#0F172A] hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap"
             >
-              View Chamber Locations
+              Chamber Locations & Live Map Directions
             </button>
           </div>
         </div>

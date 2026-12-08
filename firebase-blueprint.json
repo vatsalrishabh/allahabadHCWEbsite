@@ -5,198 +5,52 @@
       "description": "Certified copy application for an Allahabad High Court order with applicant PII, FIR/ST particulars, page-based & postal pricing, delivery mode, and verified payment details.",
       "type": "object",
       "properties": {
-        "applicationId": {
-          "type": "string",
-          "minLength": 8,
-          "maxLength": 32,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "ownerId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128
-        },
-        "applicantName": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 120
-        },
-        "applicantRole": {
-          "type": "string",
-          "enum": ["Petitioner", "Respondent"]
-        },
-        "phone": {
-          "type": "string",
-          "minLength": 8,
-          "maxLength": 20,
-          "pattern": "^[0-9+\\-\\s]{8,20}$"
-        },
-        "email": {
-          "type": "string",
-          "minLength": 5,
-          "maxLength": 160
-        },
-        "caseType": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 60
-        },
-        "caseNumber": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 80
-        },
-        "orderDate": {
-          "type": "string",
-          "minLength": 4,
-          "maxLength": 32
-        },
-        "partyNames": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 240
-        },
-        "referenceType": {
-          "type": "string",
-          "enum": ["None", "FIR", "ST"]
-        },
-        "referenceNumber": {
-          "type": "string",
-          "maxLength": 80
-        },
-        "policeStation": {
-          "type": "string",
-          "maxLength": 100
-        },
-        "district": {
-          "type": "string",
-          "maxLength": 80
-        },
-        "pageCount": {
-          "type": "integer"
-        },
-        "processingTier": {
-          "type": "string",
-          "enum": ["standard", "urgent"]
-        },
-        "deliveryMode": {
-          "type": "string",
-          "enum": ["post", "pickup"]
-        },
-        "postalAddress": {
-          "type": "string",
-          "maxLength": 400
-        },
-        "cityState": {
-          "type": "string",
-          "maxLength": 120
-        },
-        "pinCode": {
-          "type": "string",
-          "maxLength": 12
-        },
-        "baseFee": {
-          "type": "number"
-        },
-        "perPageFee": {
-          "type": "number"
-        },
-        "pageTotalFee": {
-          "type": "number"
-        },
-        "deliveryFee": {
-          "type": "number"
-        },
-        "totalAmount": {
-          "type": "number"
-        },
-        "paymentOrderId": {
-          "type": "string",
-          "minLength": 6,
-          "maxLength": 80
-        },
-        "paymentId": {
-          "type": "string",
-          "minLength": 6,
-          "maxLength": 80
-        },
-        "paymentMethod": {
-          "type": "string",
-          "enum": ["upi", "card", "netbanking"]
-        },
-        "paymentSignature": {
-          "type": "string",
-          "minLength": 16,
-          "maxLength": 128
-        },
-        "paymentStatus": {
-          "type": "string",
-          "enum": ["verified"]
-        },
+        "applicationId": { "type": "string", "minLength": 8, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "applicantName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "applicantRole": { "type": "string", "enum": ["Petitioner", "Respondent"] },
+        "phone": { "type": "string", "minLength": 8, "maxLength": 20, "pattern": "^[0-9+\\-\\s]{8,20}$" },
+        "email": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "caseType": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "caseNumber": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "orderDate": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "partyNames": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "referenceType": { "type": "string", "enum": ["None", "FIR", "ST"] },
+        "referenceNumber": { "type": "string", "maxLength": 80 },
+        "policeStation": { "type": "string", "maxLength": 100 },
+        "district": { "type": "string", "maxLength": 80 },
+        "pageCount": { "type": "integer" },
+        "processingTier": { "type": "string", "enum": ["standard", "urgent"] },
+        "deliveryMode": { "type": "string", "enum": ["post", "pickup"] },
+        "postalAddress": { "type": "string", "maxLength": 400 },
+        "cityState": { "type": "string", "maxLength": 120 },
+        "pinCode": { "type": "string", "maxLength": 12 },
+        "baseFee": { "type": "number" },
+        "perPageFee": { "type": "number" },
+        "pageTotalFee": { "type": "number" },
+        "deliveryFee": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "paymentOrderId": { "type": "string", "minLength": 6, "maxLength": 80 },
+        "paymentId": { "type": "string", "minLength": 6, "maxLength": 80 },
+        "paymentMethod": { "type": "string", "enum": ["upi", "card", "netbanking"] },
+        "paymentSignature": { "type": "string", "minLength": 16, "maxLength": 128 },
+        "paymentStatus": { "type": "string", "enum": ["verified"] },
         "status": {
           "type": "string",
-          "enum": [
-            "received",
-            "applied_at_registry",
-            "copy_prepared",
-            "dispatched",
-            "ready_for_pickup",
-            "completed"
-          ]
+          "enum": ["received", "applied_at_registry", "copy_prepared", "dispatched", "ready_for_pickup", "completed"]
         },
-        "postalTrackingCode": {
-          "type": "string",
-          "maxLength": 64
-        },
-        "chamberNote": {
-          "type": "string",
-          "maxLength": 400
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "postalTrackingCode": { "type": "string", "maxLength": 64 },
+        "chamberNote": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
-        "applicationId",
-        "ownerId",
-        "applicantName",
-        "applicantRole",
-        "phone",
-        "email",
-        "caseType",
-        "caseNumber",
-        "orderDate",
-        "partyNames",
-        "referenceType",
-        "referenceNumber",
-        "policeStation",
-        "district",
-        "pageCount",
-        "processingTier",
-        "deliveryMode",
-        "postalAddress",
-        "cityState",
-        "pinCode",
-        "baseFee",
-        "perPageFee",
-        "pageTotalFee",
-        "deliveryFee",
-        "totalAmount",
-        "paymentOrderId",
-        "paymentId",
-        "paymentMethod",
-        "paymentSignature",
-        "paymentStatus",
-        "status",
-        "postalTrackingCode",
-        "chamberNote",
-        "createdAt",
-        "updatedAt"
+        "applicationId", "ownerId", "applicantName", "applicantRole", "phone", "email",
+        "caseType", "caseNumber", "orderDate", "partyNames", "referenceType", "referenceNumber",
+        "policeStation", "district", "pageCount", "processingTier", "deliveryMode", "postalAddress",
+        "cityState", "pinCode", "baseFee", "perPageFee", "pageTotalFee", "deliveryFee", "totalAmount",
+        "paymentOrderId", "paymentId", "paymentMethod", "paymentSignature", "paymentStatus",
+        "status", "postalTrackingCode", "chamberNote", "createdAt", "updatedAt"
       ]
     },
     "TrackingStatus": {
@@ -204,152 +58,49 @@
       "description": "Non-PII public tracking projection for real-time status lookup by exact tracking ID.",
       "type": "object",
       "properties": {
-        "trackingId": {
-          "type": "string",
-          "minLength": 8,
-          "maxLength": 32,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "ownerId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128
-        },
-        "caseType": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 60
-        },
-        "caseNumber": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 80
-        },
-        "orderDate": {
-          "type": "string",
-          "minLength": 4,
-          "maxLength": 32
-        },
-        "pageCount": {
-          "type": "integer"
-        },
-        "processingTier": {
-          "type": "string",
-          "enum": ["standard", "urgent"]
-        },
-        "deliveryMode": {
-          "type": "string",
-          "enum": ["post", "pickup"]
-        },
-        "totalAmount": {
-          "type": "number"
-        },
-        "paymentStatus": {
-          "type": "string",
-          "enum": ["verified"]
-        },
+        "trackingId": { "type": "string", "minLength": 8, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "caseType": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "caseNumber": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "orderDate": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "pageCount": { "type": "integer" },
+        "processingTier": { "type": "string", "enum": ["standard", "urgent"] },
+        "deliveryMode": { "type": "string", "enum": ["post", "pickup"] },
+        "totalAmount": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["verified"] },
         "status": {
           "type": "string",
-          "enum": [
-            "received",
-            "applied_at_registry",
-            "copy_prepared",
-            "dispatched",
-            "ready_for_pickup",
-            "completed"
-          ]
+          "enum": ["received", "applied_at_registry", "copy_prepared", "dispatched", "ready_for_pickup", "completed"]
         },
-        "postalTrackingCode": {
-          "type": "string",
-          "maxLength": 64
-        },
-        "chamberNote": {
-          "type": "string",
-          "maxLength": 400
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "postalTrackingCode": { "type": "string", "maxLength": 64 },
+        "chamberNote": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
-        "trackingId",
-        "ownerId",
-        "caseType",
-        "caseNumber",
-        "orderDate",
-        "pageCount",
-        "processingTier",
-        "deliveryMode",
-        "totalAmount",
-        "paymentStatus",
-        "status",
-        "postalTrackingCode",
-        "chamberNote",
-        "createdAt",
-        "updatedAt"
+        "trackingId", "ownerId", "caseType", "caseNumber", "orderDate", "pageCount",
+        "processingTier", "deliveryMode", "totalAmount", "paymentStatus", "status",
+        "postalTrackingCode", "chamberNote", "createdAt", "updatedAt"
       ]
     },
     "EvidenceSubmission": {
       "title": "EvidenceSubmission",
-      "description": "Metadata and integrity hash for securely uploaded case evidence documents.",
+      "description": "Case evidence document metadata, SHA-256 hash, Annexure number tag, and blur quality flag.",
       "type": "object",
       "properties": {
-        "evidenceId": {
-          "type": "string",
-          "minLength": 6,
-          "maxLength": 64,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "ownerId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128
-        },
-        "uploaderName": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 120
-        },
-        "uploaderPhone": {
-          "type": "string",
-          "minLength": 8,
-          "maxLength": 20,
-          "pattern": "^[0-9+\\-\\s]{8,20}$"
-        },
-        "uploaderEmail": {
-          "type": "string",
-          "minLength": 5,
-          "maxLength": 160
-        },
-        "caseReference": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 120
-        },
-        "caseCategory": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 60
-        },
-        "documentTitle": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 160
-        },
-        "documentDescription": {
-          "type": "string",
-          "maxLength": 600
-        },
-        "originalFileName": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 180
-        },
+        "evidenceId": { "type": "string", "minLength": 6, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uploaderName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "uploaderPhone": { "type": "string", "minLength": 8, "maxLength": 20, "pattern": "^[0-9+\\-\\s]{8,20}$" },
+        "uploaderEmail": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "caseReference": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "caseCategory": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "documentTitle": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "annexureNumber": { "type": "string", "maxLength": 40 },
+        "isBlurry": { "type": "boolean" },
+        "blurReason": { "type": "string", "maxLength": 240 },
+        "documentDescription": { "type": "string", "maxLength": 600 },
+        "originalFileName": { "type": "string", "minLength": 1, "maxLength": 180 },
         "mimeType": {
           "type": "string",
           "enum": [
@@ -359,56 +110,20 @@
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
           ]
         },
-        "fileSizeBytes": {
-          "type": "integer"
-        },
-        "sha256Hash": {
-          "type": "string",
-          "minLength": 64,
-          "maxLength": 64
-        },
-        "storageKey": {
-          "type": "string",
-          "minLength": 8,
-          "maxLength": 120,
-          "pattern": "^[a-zA-Z0-9_.\\-]+$"
-        },
-        "reviewStatus": {
-          "type": "string",
-          "enum": ["submitted", "under_review", "verified_by_chamber"]
-        },
-        "chamberRemarks": {
-          "type": "string",
-          "maxLength": 400
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "fileSizeBytes": { "type": "integer" },
+        "sha256Hash": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "storageKey": { "type": "string", "minLength": 8, "maxLength": 120, "pattern": "^[a-zA-Z0-9_.\\-]+$" },
+        "reviewStatus": { "type": "string", "enum": ["submitted", "under_review", "verified_by_chamber"] },
+        "chamberRemarks": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
-        "evidenceId",
-        "ownerId",
-        "uploaderName",
-        "uploaderPhone",
-        "uploaderEmail",
-        "caseReference",
-        "caseCategory",
-        "documentTitle",
-        "documentDescription",
-        "originalFileName",
-        "mimeType",
-        "fileSizeBytes",
-        "sha256Hash",
-        "storageKey",
-        "reviewStatus",
-        "chamberRemarks",
-        "createdAt",
-        "updatedAt"
+        "evidenceId", "ownerId", "uploaderName", "uploaderPhone", "uploaderEmail",
+        "caseReference", "caseCategory", "documentTitle", "annexureNumber",
+        "isBlurry", "blurReason", "documentDescription", "originalFileName", "mimeType",
+        "fileSizeBytes", "sha256Hash", "storageKey", "reviewStatus", "chamberRemarks",
+        "createdAt", "updatedAt"
       ]
     },
     "CaseInquiry": {
@@ -416,98 +131,161 @@
       "description": "Legal consultation and representation inquiry across all High Court case categories.",
       "type": "object",
       "properties": {
-        "inquiryId": {
-          "type": "string",
-          "minLength": 6,
-          "maxLength": 64,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "ownerId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128
-        },
-        "clientName": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 120
-        },
-        "phone": {
-          "type": "string",
-          "minLength": 8,
-          "maxLength": 20,
-          "pattern": "^[0-9+\\-\\s]{8,20}$"
-        },
-        "email": {
-          "type": "string",
-          "minLength": 5,
-          "maxLength": 160
-        },
-        "caseCategory": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 80
-        },
-        "courtLevel": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 80
-        },
-        "summary": {
-          "type": "string",
-          "minLength": 10,
-          "maxLength": 1200
-        },
-        "preferredMode": {
-          "type": "string",
-          "enum": ["chamber_visit", "phone_call", "office_salori"]
-        },
-        "status": {
-          "type": "string",
-          "enum": ["new", "scheduled", "archived"]
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "inquiryId": { "type": "string", "minLength": 6, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "clientName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 8, "maxLength": 20, "pattern": "^[0-9+\\-\\s]{8,20}$" },
+        "email": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "caseCategory": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "courtLevel": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "summary": { "type": "string", "minLength": 10, "maxLength": 1200 },
+        "preferredMode": { "type": "string", "enum": ["chamber_visit", "phone_call", "office_salori"] },
+        "status": { "type": "string", "enum": ["new", "scheduled", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
-        "inquiryId",
-        "ownerId",
-        "clientName",
-        "phone",
-        "email",
-        "caseCategory",
-        "courtLevel",
-        "summary",
-        "preferredMode",
-        "status",
-        "createdAt",
-        "updatedAt"
+        "inquiryId", "ownerId", "clientName", "phone", "email",
+        "caseCategory", "courtLevel", "summary", "preferredMode", "status",
+        "createdAt", "updatedAt"
       ]
+    },
+    "ChamberStaff": {
+      "title": "ChamberStaff",
+      "description": "Authorized stenographer and typing writer roster managed exclusively by the Advocate Admin.",
+      "type": "object",
+      "properties": {
+        "staffId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["stenographer"] },
+        "active": { "type": "boolean" },
+        "addedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["staffId", "email", "displayName", "role", "active", "addedByUid", "createdAt", "updatedAt"]
+    },
+    "LitigationDraft": {
+      "title": "LitigationDraft",
+      "description": "Client-isolated Writ, Bail, and formal litigation draft linked with Google Docs & Google Drive with RBAC permissions.",
+      "type": "object",
+      "properties": {
+        "draftId": { "type": "string", "minLength": 6, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "clientName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "clientPhone": { "type": "string", "minLength": 8, "maxLength": 20, "pattern": "^[0-9+\\-\\s]{8,20}$" },
+        "clientEmail": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "petitionNumber": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "draftType": {
+          "type": "string",
+          "enum": ["Writ Petition", "Bail Application", "Stay Application", "Section 482 / BNSS", "Counter / Rejoinder Affidavit", "Civil / Appeal Draft", "Legal Notice"]
+        },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "draftContent": { "type": "string", "maxLength": 12000 },
+        "googleDocId": { "type": "string", "maxLength": 128 },
+        "googleDocUrl": { "type": "string", "maxLength": 300 },
+        "driveFolderId": { "type": "string", "maxLength": 128 },
+        "allowClientEdit": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["drafting", "under_review", "ready_for_filing", "filed"] },
+        "lastEditedByEmail": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "draftId", "ownerId", "clientName", "clientPhone", "clientEmail", "petitionNumber",
+        "draftType", "title", "draftContent", "googleDocId", "googleDocUrl", "driveFolderId",
+        "allowClientEdit", "status", "lastEditedByEmail", "createdAt", "updatedAt"
+      ]
+    },
+    "CourtHearing": {
+      "title": "CourtHearing",
+      "description": "Upcoming High Court hearing dates and client conferences synchronized with Google Calendar and Google Meet.",
+      "type": "object",
+      "properties": {
+        "hearingId": { "type": "string", "minLength": 6, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "clientName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "clientEmail": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "clientPhone": { "type": "string", "maxLength": 20 },
+        "petitionNumber": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "caseTitle": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "hearingDateIso": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "courtRoom": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "purpose": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "meetLink": { "type": "string", "maxLength": 300 },
+        "googleEventId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["upcoming", "completed", "adjourned"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "hearingId", "ownerId", "clientName", "clientEmail", "clientPhone", "petitionNumber",
+        "caseTitle", "hearingDateIso", "courtRoom", "purpose", "meetLink", "googleEventId",
+        "status", "createdAt", "updatedAt"
+      ]
+    },
+    "ChamberTask": {
+      "title": "ChamberTask",
+      "description": "Pending chamber work items and priority queue shared between Advocate Admin and Stenographer.",
+      "type": "object",
+      "properties": {
+        "taskId": { "type": "string", "minLength": 6, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "caseReference": { "type": "string", "maxLength": 80 },
+        "priority": { "type": "string", "enum": ["urgent", "high", "normal"] },
+        "assignedTo": { "type": "string", "enum": ["advocate_admin", "stenographer"] },
+        "dueDate": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "enum": ["pending", "in_progress", "done"] },
+        "notes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["taskId", "ownerId", "title", "caseReference", "priority", "assignedTo", "dueDate", "status", "notes", "createdAt", "updatedAt"]
+    },
+    "CounselFeeRecord": {
+      "title": "CounselFeeRecord",
+      "description": "Advocate Admin private counsel fee and brief billing record for earnings analytics.",
+      "type": "object",
+      "properties": {
+        "feeId": { "type": "string", "minLength": 6, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "clientName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "caseReference": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "matterCategory": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "amountInr": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["paid", "pending"] },
+        "recordedDate": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["feeId", "ownerId", "clientName", "caseReference", "matterCategory", "amountInr", "paymentStatus", "recordedDate", "createdAt", "updatedAt"]
+    },
+    "ChamberMessage": {
+      "title": "ChamberMessage",
+      "description": "Direct client-chamber thread messages complementing Google Chat.",
+      "type": "object",
+      "properties": {
+        "messageId": { "type": "string", "minLength": 6, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "clientEmail": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "senderRole": { "type": "string", "enum": ["advocate_admin", "stenographer", "client"] },
+        "caseReference": { "type": "string", "maxLength": 80 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["messageId", "ownerId", "clientEmail", "senderName", "senderRole", "caseReference", "body", "createdAt"]
     },
     "AdminRecord": {
       "title": "AdminRecord",
       "description": "Chamber administrator record for RBAC verification.",
       "type": "object",
       "properties": {
-        "uid": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128
-        },
-        "email": {
-          "type": "string",
-          "maxLength": 160
-        },
-        "role": {
-          "type": "string",
-          "enum": ["advocate_admin"]
-        }
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["advocate_admin"] }
       },
       "required": ["uid", "email", "role"]
     }
@@ -523,11 +301,35 @@
     },
     "/evidence_submissions/{evidenceId}": {
       "schema": { "$ref": "#/entities/EvidenceSubmission" },
-      "description": "Case evidence document metadata and SHA-256 verification hashes restricted to uploader and advocate admin."
+      "description": "Case evidence documents with SHA-256 hash, Annexure tag, and blur quality flag."
     },
     "/case_inquiries/{inquiryId}": {
       "schema": { "$ref": "#/entities/CaseInquiry" },
-      "description": "Client consultation requests across civil, criminal, writ, service, and family matters restricted to owner and advocate admin."
+      "description": "Client consultation requests across civil, criminal, writ, service, and family matters."
+    },
+    "/chamber_staff/{staffId}": {
+      "schema": { "$ref": "#/entities/ChamberStaff" },
+      "description": "Authorized stenographers and typing writers configured by Advocate Admin."
+    },
+    "/litigation_drafts/{draftId}": {
+      "schema": { "$ref": "#/entities/LitigationDraft" },
+      "description": "Client-separated Writ, Bail, and formal litigation drafts linked to Google Docs and Google Drive."
+    },
+    "/court_hearings/{hearingId}": {
+      "schema": { "$ref": "#/entities/CourtHearing" },
+      "description": "Court hearing schedules and client video conference appointments linked to Google Calendar & Meet."
+    },
+    "/chamber_tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/ChamberTask" },
+      "description": "Chamber pending work notifications and priority task queue."
+    },
+    "/counsel_fees/{feeId}": {
+      "schema": { "$ref": "#/entities/CounselFeeRecord" },
+      "description": "Advocate Admin private fee ledger for earnings and performance metrics."
+    },
+    "/chamber_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChamberMessage" },
+      "description": "Direct client-chamber case messages."
     },
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminRecord" },

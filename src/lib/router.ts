@@ -6,6 +6,7 @@ export type AppRoute =
   | '/track-status'
   | '/evidence-vault'
   | '/practice'
+  | '/workspace'
   | '/chamber';
 
 export interface RouteSeoMeta {
@@ -39,6 +40,11 @@ export const ROUTE_SEO: Record<AppRoute, RouteSeoMeta> = {
     description:
       'All-jurisdiction High Court litigation in Writ, Criminal, Bail, Civil, Service, Family & Revenue matters. Bar Council of U.P. 5471/2008, Roll 10545, A/D0646/2013.',
   },
+  '/workspace': {
+    title: 'Litigation Drafting & Client Workspace | Adv. D. C. Dwivedi',
+    description:
+      'Role-protected chamber workspace for Writ and Bail drafting via Google Docs & Drive, upcoming court hearing calendars, Google Meet conferences, and Annexure review.',
+  },
   '/chamber': {
     title: 'Chamber No. 4 & Salori Office | High Court Allahabad Contact',
     description:
@@ -54,6 +60,7 @@ export function normalizeRoute(pathname: string): AppRoute {
     clean === '/track-status' ||
     clean === '/evidence-vault' ||
     clean === '/practice' ||
+    clean === '/workspace' ||
     clean === '/chamber'
   ) {
     return clean;

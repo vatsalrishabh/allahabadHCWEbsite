@@ -1,13 +1,12 @@
 /**
- * Verification suite specification for the Dirty Dozen security payloads against firestore.rules.
- * Executed against Firebase Emulator Suite when rules-unit-testing is configured.
+ * Verification suite specification for adversarial security payloads against firestore.rules.
  */
 
 export interface DirtyDozenScenario {
   id: string;
   title: string;
   collection: string;
-  operation: 'get' | 'list' | 'create' | 'update';
+  operation: 'get' | 'list' | 'create' | 'update' | 'delete';
   expectedResult: 'PERMISSION_DENIED';
   rationale: string;
 }
@@ -24,7 +23,7 @@ export const DIRTY_DOZEN_SCENARIOS: DirtyDozenScenario[] = [
   {
     id: 'DD-02',
     title: 'Unverified email write attempt',
-    collection: 'copy_applications',
+    collection: 'litigation_drafts',
     operation: 'create',
     expectedResult: 'PERMISSION_DENIED',
     rationale: 'request.auth.token.email_verified == true is mandatory.',
@@ -55,51 +54,51 @@ export const DIRTY_DOZEN_SCENARIOS: DirtyDozenScenario[] = [
   },
   {
     id: 'DD-06',
-    title: 'Status shortcutting to completed on creation',
-    collection: 'copy_applications',
-    operation: 'create',
+    title: 'Client editing a View-Only litigation draft',
+    collection: 'litigation_drafts',
+    operation: 'update',
     expectedResult: 'PERMISSION_DENIED',
-    rationale: 'Create requires incoming().status == "received".',
+    rationale: 'Client updates require existing().allowClientEdit == true.',
   },
   {
     id: 'DD-07',
-    title: 'Non-admin status escalation on update',
-    collection: 'tracking_status',
-    operation: 'update',
+    title: 'Stenographer attempting to delete a litigation draft',
+    collection: 'litigation_drafts',
+    operation: 'delete',
     expectedResult: 'PERMISSION_DENIED',
-    rationale: 'Only isAdmin() may update status, postalTrackingCode, or chamberNote.',
+    rationale: 'allow delete is strictly restricted to isAdmin().',
   },
   {
     id: 'DD-08',
-    title: 'Cross-user PII read on copy_applications',
-    collection: 'copy_applications',
-    operation: 'get',
+    title: 'Stenographer or Client reading Admin counsel_fees ledger',
+    collection: 'counsel_fees',
+    operation: 'list',
     expectedResult: 'PERMISSION_DENIED',
-    rationale: 'Owner or verified admin check prevents cross-user PII access.',
+    rationale: 'counsel_fees allows read/write strictly when isAdmin() is true.',
   },
   {
     id: 'DD-09',
-    title: 'Blanket list query on tracking_status',
-    collection: 'tracking_status',
-    operation: 'list',
+    title: 'Cross-client litigation draft read attempt',
+    collection: 'litigation_drafts',
+    operation: 'get',
     expectedResult: 'PERMISSION_DENIED',
-    rationale: 'allow list evaluates existing().ownerId == request.auth.uid || isAdmin().',
+    rationale: 'existing().clientEmail must match authenticated email unless isChamberTeam().',
   },
   {
     id: 'DD-10',
-    title: 'Oversized or malformed document ID poisoning',
-    collection: 'case_inquiries',
+    title: 'Stenographer attempting to self-modify chamber_staff roster',
+    collection: 'chamber_staff',
     operation: 'create',
     expectedResult: 'PERMISSION_DENIED',
-    rationale: 'isValidId() constrains length <= 128 and ^[a-zA-Z0-9_\\-]+$.',
+    rationale: 'Only isAdmin() may create, update, or delete chamber_staff records.',
   },
   {
     id: 'DD-11',
-    title: 'Client-forged createdAt timestamp',
-    collection: 'case_inquiries',
+    title: 'Client creating evidence pre-flagged isBlurry or forged timestamps',
+    collection: 'evidence_submissions',
     operation: 'create',
     expectedResult: 'PERMISSION_DENIED',
-    rationale: 'incoming().createdAt == request.time blocks forged timestamps.',
+    rationale: 'incoming().isBlurry == false and createdAt == request.time are enforced.',
   },
   {
     id: 'DD-12',

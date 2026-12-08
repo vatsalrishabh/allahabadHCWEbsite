@@ -1,5 +1,6 @@
 import { Building2, Clock, MapPin, Phone } from 'lucide-react';
 import { ChamberAdminDesk } from './ChamberAdminDesk';
+import { ChamberMapSection } from './ChamberMapSection';
 import type { AppRoute } from '../lib/router';
 
 interface ChamberLocationPageProps {
@@ -10,8 +11,8 @@ interface ChamberLocationPageProps {
 export function ChamberLocationPage({ isAdmin, onNavigate }: ChamberLocationPageProps) {
   return (
     <div className="bg-[#F7F8FA]">
-      <section className="py-16 max-w-7xl mx-auto px-6">
-        <div className="max-w-3xl mb-12">
+      <section className="py-16 max-w-7xl mx-auto px-6 space-y-12">
+        <div className="max-w-3xl">
           <p className="text-xs font-mono tracking-widest uppercase text-[#9A732E] mb-3">
             Prayagraj Offices & Court Chamber
           </p>
@@ -80,6 +81,8 @@ export function ChamberLocationPage({ isAdmin, onNavigate }: ChamberLocationPage
             </div>
           </div>
         </div>
+
+        <ChamberMapSection />
       </section>
 
       <ChamberAdminDesk isAdmin={isAdmin} />

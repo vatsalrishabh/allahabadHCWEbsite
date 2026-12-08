@@ -1,13 +1,91 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+  type User,
+} from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+const databaseId =
+  (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId || '(default)';
+export const db = getFirestore(app, databaseId);
 export const auth = getAuth(app);
 
 export const ADMIN_EMAIL = 'vatsalrishabh00@gmail.com';
+
+export const WORKSPACE_SCOPES = [
+  'https://www.googleapis.com/auth/documents',
+  'https://www.googleapis.com/auth/drive',
+  'https://www.googleapis.com/auth/drive.photos.readonly',
+  'https://www.googleapis.com/auth/calendar.events',
+  'https://www.googleapis.com/auth/meetings.space.created',
+  'https://www.googleapis.com/auth/chat.spaces.readonly',
+  'https://www.googleapis.com/auth/chat.messages',
+  'https://www.googleapis.com/auth/contacts',
+] as const;
+
+export function emailToStaffId(email: string): string {
+  return email.trim().toLowerCase().replace(/[^a-z0-9]/g, '_');
+}
+
+// In-memory cache ONLY for Google Workspace OAuth access token (never localStorage/sessionStorage)
+let cachedWorkspaceToken: string | null = null;
+const tokenListeners = new Set<(token: string | null) => void>();
+
+function notifyTokenListeners(token: string | null) {
+  tokenListeners.forEach((cb) => cb(token));
+}
+
+export function getWorkspaceAccessToken(): string | null {
+  return cachedWorkspaceToken;
+}
+
+export function subscribeWorkspaceToken(cb: (token: string | null) => void): () => void {
+  tokenListeners.add(cb);
+  return () => {
+    tokenListeners.delete(cb);
+  };
+}
+
+export function clearWorkspaceAccessToken(): void {
+  cachedWorkspaceToken = null;
+  notifyTokenListeners(null);
+}
+
+onAuthStateChanged(auth, (user) => {
+  if (!user) {
+    clearWorkspaceAccessToken();
+  }
+});
+
+export async function signInWithGoogleWorkspace(includeWorkspaceScopes = true): Promise<{
+  user: User;
+  accessToken: string | null;
+}> {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  if (includeWorkspaceScopes) {
+    WORKSPACE_SCOPES.forEach((scope) => provider.addScope(scope));
+  }
+  const result = await signInWithPopup(auth, provider);
+  const credential = GoogleAuthProvider.credentialFromResult(result);
+  const token = credential?.accessToken ?? null;
+  if (token) {
+    cachedWorkspaceToken = token;
+    notifyTokenListeners(token);
+  }
+  return { user: result.user, accessToken: token };
+}
+
+export async function signOutChamberSession(): Promise<void> {
+  clearWorkspaceAccessToken();
+  await signOut(auth);
+}
 
 export enum OperationType {
   CREATE = 'create',

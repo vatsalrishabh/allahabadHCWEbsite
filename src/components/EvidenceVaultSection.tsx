@@ -11,14 +11,28 @@ import {
   where,
 } from 'firebase/firestore';
 import {
+  AlertTriangle,
   CheckCircle2,
   Download,
   FileLock2,
   FileUp,
+  Image as ImageIcon,
   Lock,
   ShieldCheck,
 } from 'lucide-react';
-import { auth, db, handleFirestoreError, OperationType } from '../firebase';
+import {
+  auth,
+  db,
+  getWorkspaceAccessToken,
+  handleFirestoreError,
+  OperationType,
+  signInWithGoogleWorkspace,
+} from '../firebase';
+import {
+  downloadGooglePhotoAsFile,
+  listGooglePhotosForEvidence,
+  type GooglePhotoItem,
+} from '../lib/workspaceApi';
 import {
   EVIDENCE_STATUS_LABELS,
   type EvidenceSubmissionRecord,
@@ -90,6 +104,7 @@ export function EvidenceVaultSection({
   const [caseReference, setCaseReference] = useState('');
   const [caseCategory, setCaseCategory] = useState(EVIDENCE_CATEGORIES[0]);
   const [documentTitle, setDocumentTitle] = useState('');
+  const [annexureNumber, setAnnexureNumber] = useState('');
   const [documentDescription, setDocumentDescription] = useState('');
 
   const [uploading, setUploading] = useState(false);
@@ -101,6 +116,10 @@ export function EvidenceVaultSection({
 
   const [myEvidence, setMyEvidence] = useState<EvidenceSubmissionRecord[]>([]);
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
+
+  const [photosOpen, setPhotosOpen] = useState(false);
+  const [photosLoading, setPhotosLoading] = useState(false);
+  const [googlePhotos, setGooglePhotos] = useState<GooglePhotoItem[]>([]);
 
   const uid = user?.uid;
   useEffect(() => {
@@ -145,6 +164,47 @@ export function EvidenceVaultSection({
     setSelectedFile(file);
     if (!documentTitle) {
       setDocumentTitle(file.name.replace(/\.[^.]+$/, '').slice(0, 100));
+    }
+  }
+
+  async function handleOpenGooglePhotos() {
+    setError(null);
+    setPhotosOpen(true);
+    setPhotosLoading(true);
+    try {
+      let token = getWorkspaceAccessToken();
+      if (!token) {
+        const res = await signInWithGoogleWorkspace(true);
+        token = res.accessToken;
+      }
+      if (!token) {
+        throw new Error('Please grant Google Photos read access when signing in.');
+      }
+      const items = await listGooglePhotosForEvidence(token, 18);
+      setGooglePhotos(items);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load Google Photos.');
+      setPhotosOpen(false);
+    } finally {
+      setPhotosLoading(false);
+    }
+  }
+
+  async function handlePickGooglePhoto(item: GooglePhotoItem) {
+    setError(null);
+    setPhotosLoading(true);
+    try {
+      const token = getWorkspaceAccessToken();
+      if (!token) {
+        throw new Error('Google Photos session expired. Please reconnect.');
+      }
+      const file = await downloadGooglePhotoAsFile(token, item);
+      handleFilePicked(file);
+      setPhotosOpen(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not import selected photo.');
+    } finally {
+      setPhotosLoading(false);
     }
   }
 
@@ -234,6 +294,9 @@ export function EvidenceVaultSection({
           caseReference: caseReference.trim().slice(0, 120),
           caseCategory: caseCategory.slice(0, 60),
           documentTitle: documentTitle.trim().slice(0, 160),
+          annexureNumber: annexureNumber.trim().slice(0, 40),
+          isBlurry: false,
+          blurReason: '',
           documentDescription: documentDescription.trim().slice(0, 600),
           originalFileName: uploadData.originalFileName.slice(0, 180),
           mimeType: uploadData.mimeType,
@@ -255,6 +318,7 @@ export function EvidenceVaultSection({
       });
       setSelectedFile(null);
       setDocumentTitle('');
+      setAnnexureNumber('');
       setDocumentDescription('');
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
@@ -326,14 +390,75 @@ export function EvidenceVaultSection({
                 onChange={(e) => handleFilePicked(e.target.files?.[0])}
                 className="hidden"
               />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="px-4 py-2 bg-white border border-slate-300 text-xs font-medium text-[#0F172A] hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap"
-              >
-                {selectedFile ? 'Replace File' : 'Choose Document File'}
-              </button>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="px-4 py-2 bg-white border border-slate-300 text-xs font-medium text-[#0F172A] hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  {selectedFile ? 'Replace File' : 'Choose Document File'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleOpenGooglePhotos()}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0F172A] text-white text-xs font-medium hover:bg-[#1E293B] transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <ImageIcon className="w-3.5 h-3.5 text-[#D4AF6A]" />
+                  Import from Google Photos
+                </button>
+              </div>
             </div>
+
+            {photosOpen && (
+              <div className="p-4 border border-slate-300 bg-[#F7F8FA] space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-[#0F172A]">
+                    Select Scanned Document / Photo from Google Photos
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPhotosOpen(false)}
+                    className="text-xs text-slate-600 hover:text-[#0F172A] cursor-pointer"
+                  >
+                    Close
+                  </button>
+                </div>
+                {photosLoading ? (
+                  <p className="text-xs text-slate-500">Loading your Google Photos...</p>
+                ) : googlePhotos.length === 0 ? (
+                  <p className="text-xs text-slate-500">
+                    No JPEG/PNG photos found in your connected Google Photos library.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-56 overflow-y-auto">
+                    {googlePhotos.map((photo) => (
+                      <button
+                        key={photo.id}
+                        type="button"
+                        onClick={() => void handlePickGooglePhoto(photo)}
+                        className="p-2 bg-white border border-slate-200 hover:border-[#B08639] text-left space-y-1 cursor-pointer"
+                      >
+                        {photo.thumbnailLink ? (
+                          <img
+                            src={photo.thumbnailLink}
+                            alt={photo.name}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-16 object-cover bg-slate-100"
+                          />
+                        ) : (
+                          <div className="w-full h-16 bg-slate-100 flex items-center justify-center">
+                            <ImageIcon className="w-5 h-5 text-slate-400" />
+                          </div>
+                        )}
+                        <div className="text-[11px] font-medium text-[#0F172A] truncate">
+                          {photo.name}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className="block text-xs font-medium text-slate-700">
@@ -363,17 +488,29 @@ export function EvidenceVaultSection({
               </label>
             </div>
 
-            <label className="block text-xs font-medium text-slate-700">
-              Document Title
-              <input
-                type="text"
-                required
-                value={documentTitle}
-                onChange={(e) => setDocumentTitle(e.target.value)}
-                placeholder="e.g. Certified Sale Deed dated 14-03-2019"
-                className="mt-1.5 w-full px-3.5 py-2.5 text-sm bg-[#F7F8FA] border border-slate-300 focus:outline-none focus:border-[#0F172A]"
-              />
-            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <label className="sm:col-span-2 block text-xs font-medium text-slate-700">
+                Document Title
+                <input
+                  type="text"
+                  required
+                  value={documentTitle}
+                  onChange={(e) => setDocumentTitle(e.target.value)}
+                  placeholder="e.g. Certified Sale Deed dated 14-03-2019"
+                  className="mt-1.5 w-full px-3.5 py-2.5 text-sm bg-[#F7F8FA] border border-slate-300 focus:outline-none focus:border-[#0F172A]"
+                />
+              </label>
+              <label className="block text-xs font-medium text-slate-700">
+                Annexure No. (Optional)
+                <input
+                  type="text"
+                  value={annexureNumber}
+                  onChange={(e) => setAnnexureNumber(e.target.value)}
+                  placeholder="e.g. Annexure-1"
+                  className="mt-1.5 w-full px-3.5 py-2.5 text-sm font-mono bg-[#F7F8FA] border border-slate-300 focus:outline-none focus:border-[#0F172A]"
+                />
+              </label>
+            </div>
 
             <label className="block text-xs font-medium text-slate-700">
               Context / Indexing Note for Counsel (Optional)
@@ -495,6 +632,7 @@ export function EvidenceVaultSection({
                       <div className="min-w-0">
                         <div className="text-xs font-mono text-[#B08639]">
                           {item.evidenceId} · {item.caseReference}
+                          {item.annexureNumber ? ` · ${item.annexureNumber}` : ''}
                         </div>
                         <div className="text-sm font-semibold text-[#0F172A] truncate mt-0.5">
                           {item.documentTitle}
@@ -524,6 +662,18 @@ export function EvidenceVaultSection({
                         {downloadingKey === item.storageKey ? 'Fetching...' : 'Download'}
                       </button>
                     </div>
+
+                    {item.isBlurry && (
+                      <div className="p-2.5 bg-rose-50 border border-rose-300 text-xs text-rose-900 flex items-start gap-2">
+                        <AlertTriangle className="w-4 h-4 text-rose-700 shrink-0 mt-0.5" />
+                        <div>
+                          <span className="font-semibold">
+                            Flagged Blurry by Chamber — Please Re-upload Clear Scan
+                          </span>
+                          {item.blurReason && <span className="block mt-0.5">{item.blurReason}</span>}
+                        </div>
+                      </div>
+                    )}
 
                     <div className="text-xs text-slate-600">
                       <span>{EVIDENCE_STATUS_LABELS[item.reviewStatus]}</span>

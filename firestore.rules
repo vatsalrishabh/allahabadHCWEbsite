@@ -29,11 +29,26 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
+    function staffKeyFromEmail(email) {
+      return email.lower().replace('[^a-z0-9]', '_');
+    }
+
     function isAdmin() {
       return isVerifiedUser() && (
         request.auth.token.email == 'vatsalrishabh00@gmail.com' ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
+    }
+
+    function isStenographer() {
+      return isVerifiedUser() &&
+        request.auth.token.email is string &&
+        exists(/databases/$(database)/documents/chamber_staff/$(staffKeyFromEmail(request.auth.token.email))) &&
+        get(/databases/$(database)/documents/chamber_staff/$(staffKeyFromEmail(request.auth.token.email))).data.active == true;
+    }
+
+    function isChamberTeam() {
+      return isAdmin() || isStenographer();
     }
 
     function isValidCopyStatus(status) {
@@ -140,13 +155,15 @@ service cloud.firestore {
     function isValidEvidenceSubmission(data) {
       return data.keys().hasAll([
           'evidenceId', 'ownerId', 'uploaderName', 'uploaderPhone', 'uploaderEmail',
-          'caseReference', 'caseCategory', 'documentTitle', 'documentDescription',
+          'caseReference', 'caseCategory', 'documentTitle', 'annexureNumber',
+          'isBlurry', 'blurReason', 'documentDescription',
           'originalFileName', 'mimeType', 'fileSizeBytes', 'sha256Hash', 'storageKey',
           'reviewStatus', 'chamberRemarks', 'createdAt', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
           'evidenceId', 'ownerId', 'uploaderName', 'uploaderPhone', 'uploaderEmail',
-          'caseReference', 'caseCategory', 'documentTitle', 'documentDescription',
+          'caseReference', 'caseCategory', 'documentTitle', 'annexureNumber',
+          'isBlurry', 'blurReason', 'documentDescription',
           'originalFileName', 'mimeType', 'fileSizeBytes', 'sha256Hash', 'storageKey',
           'reviewStatus', 'chamberRemarks', 'createdAt', 'updatedAt'
         ]) &&
@@ -158,6 +175,9 @@ service cloud.firestore {
         data.caseReference is string && data.caseReference.size() >= 2 && data.caseReference.size() <= 120 &&
         data.caseCategory is string && data.caseCategory.size() >= 2 && data.caseCategory.size() <= 60 &&
         data.documentTitle is string && data.documentTitle.size() >= 2 && data.documentTitle.size() <= 160 &&
+        data.annexureNumber is string && data.annexureNumber.size() <= 40 &&
+        data.isBlurry is bool &&
+        data.blurReason is string && data.blurReason.size() <= 240 &&
         data.documentDescription is string && data.documentDescription.size() <= 600 &&
         data.originalFileName is string && data.originalFileName.size() >= 1 && data.originalFileName.size() <= 180 &&
         data.mimeType in [
@@ -200,6 +220,149 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidChamberStaff(data) {
+      return data.keys().hasAll([
+          'staffId', 'email', 'displayName', 'role', 'active', 'addedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'staffId', 'email', 'displayName', 'role', 'active', 'addedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.staffId is string && data.staffId.size() >= 3 && data.staffId.size() <= 128 && data.staffId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 120 &&
+        data.role == 'stenographer' &&
+        data.active is bool &&
+        data.addedByUid is string && data.addedByUid.size() >= 1 && data.addedByUid.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLitigationDraft(data) {
+      return data.keys().hasAll([
+          'draftId', 'ownerId', 'clientName', 'clientPhone', 'clientEmail',
+          'petitionNumber', 'draftType', 'title', 'draftContent',
+          'googleDocId', 'googleDocUrl', 'driveFolderId', 'allowClientEdit',
+          'status', 'lastEditedByEmail', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'draftId', 'ownerId', 'clientName', 'clientPhone', 'clientEmail',
+          'petitionNumber', 'draftType', 'title', 'draftContent',
+          'googleDocId', 'googleDocUrl', 'driveFolderId', 'allowClientEdit',
+          'status', 'lastEditedByEmail', 'createdAt', 'updatedAt'
+        ]) &&
+        data.draftId is string && data.draftId.size() >= 6 && data.draftId.size() <= 64 && data.draftId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 120 &&
+        data.clientPhone is string && data.clientPhone.size() >= 8 && data.clientPhone.size() <= 20 && data.clientPhone.matches('^[0-9+\\-\\s]{8,20}$') &&
+        data.clientEmail is string && data.clientEmail.size() >= 5 && data.clientEmail.size() <= 160 &&
+        data.petitionNumber is string && data.petitionNumber.size() >= 1 && data.petitionNumber.size() <= 80 &&
+        data.draftType in [
+          'Writ Petition', 'Bail Application', 'Stay Application',
+          'Section 482 / BNSS', 'Counter / Rejoinder Affidavit',
+          'Civil / Appeal Draft', 'Legal Notice'
+        ] &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 160 &&
+        data.draftContent is string && data.draftContent.size() <= 12000 &&
+        data.googleDocId is string && data.googleDocId.size() <= 128 &&
+        data.googleDocUrl is string && data.googleDocUrl.size() <= 300 &&
+        data.driveFolderId is string && data.driveFolderId.size() <= 128 &&
+        data.allowClientEdit is bool &&
+        data.status in ['drafting', 'under_review', 'ready_for_filing', 'filed'] &&
+        data.lastEditedByEmail is string && data.lastEditedByEmail.size() <= 160 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCourtHearing(data) {
+      return data.keys().hasAll([
+          'hearingId', 'ownerId', 'clientName', 'clientEmail', 'clientPhone',
+          'petitionNumber', 'caseTitle', 'hearingDateIso', 'courtRoom',
+          'purpose', 'meetLink', 'googleEventId', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'hearingId', 'ownerId', 'clientName', 'clientEmail', 'clientPhone',
+          'petitionNumber', 'caseTitle', 'hearingDateIso', 'courtRoom',
+          'purpose', 'meetLink', 'googleEventId', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.hearingId is string && data.hearingId.size() >= 6 && data.hearingId.size() <= 64 && data.hearingId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 120 &&
+        data.clientEmail is string && data.clientEmail.size() >= 5 && data.clientEmail.size() <= 160 &&
+        data.clientPhone is string && data.clientPhone.size() <= 20 &&
+        data.petitionNumber is string && data.petitionNumber.size() >= 2 && data.petitionNumber.size() <= 80 &&
+        data.caseTitle is string && data.caseTitle.size() >= 2 && data.caseTitle.size() <= 180 &&
+        data.hearingDateIso is string && data.hearingDateIso.size() >= 10 && data.hearingDateIso.size() <= 40 &&
+        data.courtRoom is string && data.courtRoom.size() >= 2 && data.courtRoom.size() <= 80 &&
+        data.purpose is string && data.purpose.size() >= 2 && data.purpose.size() <= 300 &&
+        data.meetLink is string && data.meetLink.size() <= 300 &&
+        data.googleEventId is string && data.googleEventId.size() <= 128 &&
+        data.status in ['upcoming', 'completed', 'adjourned'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidChamberTask(data) {
+      return data.keys().hasAll([
+          'taskId', 'ownerId', 'title', 'caseReference', 'priority',
+          'assignedTo', 'dueDate', 'status', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'taskId', 'ownerId', 'title', 'caseReference', 'priority',
+          'assignedTo', 'dueDate', 'status', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.taskId is string && data.taskId.size() >= 6 && data.taskId.size() <= 64 && data.taskId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 160 &&
+        data.caseReference is string && data.caseReference.size() <= 80 &&
+        data.priority in ['urgent', 'high', 'normal'] &&
+        data.assignedTo in ['advocate_admin', 'stenographer'] &&
+        data.dueDate is string && data.dueDate.size() <= 32 &&
+        data.status in ['pending', 'in_progress', 'done'] &&
+        data.notes is string && data.notes.size() <= 400 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCounselFee(data) {
+      return data.keys().hasAll([
+          'feeId', 'ownerId', 'clientName', 'caseReference', 'matterCategory',
+          'amountInr', 'paymentStatus', 'recordedDate', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'feeId', 'ownerId', 'clientName', 'caseReference', 'matterCategory',
+          'amountInr', 'paymentStatus', 'recordedDate', 'createdAt', 'updatedAt'
+        ]) &&
+        data.feeId is string && data.feeId.size() >= 6 && data.feeId.size() <= 64 && data.feeId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 120 &&
+        data.caseReference is string && data.caseReference.size() >= 2 && data.caseReference.size() <= 80 &&
+        data.matterCategory is string && data.matterCategory.size() >= 2 && data.matterCategory.size() <= 80 &&
+        data.amountInr is number && data.amountInr >= 1 && data.amountInr <= 10000000 &&
+        data.paymentStatus in ['paid', 'pending'] &&
+        data.recordedDate is string && data.recordedDate.size() >= 4 && data.recordedDate.size() <= 32 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidChamberMessage(data) {
+      return data.keys().hasAll([
+          'messageId', 'ownerId', 'clientEmail', 'senderName', 'senderRole',
+          'caseReference', 'body', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'messageId', 'ownerId', 'clientEmail', 'senderName', 'senderRole',
+          'caseReference', 'body', 'createdAt'
+        ]) &&
+        data.messageId is string && data.messageId.size() >= 6 && data.messageId.size() <= 64 && data.messageId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.clientEmail is string && data.clientEmail.size() >= 5 && data.clientEmail.size() <= 160 &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120 &&
+        data.senderRole in ['advocate_admin', 'stenographer', 'client'] &&
+        data.caseReference is string && data.caseReference.size() <= 80 &&
+        data.body is string && data.body.size() >= 1 && data.body.size() <= 1500 &&
+        data.createdAt is timestamp;
+    }
+
     // Connection test healthcheck
     match /test/connection {
       allow get: if true;
@@ -212,10 +375,35 @@ service cloud.firestore {
       allow list, create, update, delete: if false;
     }
 
+    // Authorized Stenographers / Typing Writers (managed solely by Advocate Admin)
+    match /chamber_staff/{staffId} {
+      allow get: if isValidId(staffId) && isVerifiedUser() && (
+        isAdmin() ||
+        (request.auth.token.email is string && staffId == staffKeyFromEmail(request.auth.token.email))
+      );
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(staffId) &&
+        isValidChamberStaff(incoming()) &&
+        incoming().staffId == staffId &&
+        incoming().addedByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(staffId) &&
+        isValidChamberStaff(incoming()) &&
+        incoming().staffId == existing().staffId &&
+        incoming().addedByUid == existing().addedByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'active', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+
     // Certified Copy Applications (PII protected)
     match /copy_applications/{applicationId} {
-      allow get: if isValidId(applicationId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
-      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow get: if isValidId(applicationId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isChamberTeam());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isChamberTeam());
       allow create: if isVerifiedUser() &&
         isValidId(applicationId) &&
         isValidCopyApplication(incoming()) &&
@@ -244,7 +432,7 @@ service cloud.firestore {
     // Real-time Non-PII Tracking Status Projection
     match /tracking_status/{trackingId} {
       allow get: if isValidId(trackingId);
-      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isChamberTeam());
       allow create: if isVerifiedUser() &&
         isValidId(trackingId) &&
         isValidTrackingStatus(incoming()) &&
@@ -269,15 +457,17 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Secure Case Evidence Submissions
+    // Secure Case Evidence Submissions (with Annexure tag & Blurry mark by Dinesh or Stenographer)
     match /evidence_submissions/{evidenceId} {
-      allow get: if isValidId(evidenceId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
-      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow get: if isValidId(evidenceId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isChamberTeam());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isChamberTeam());
       allow create: if isVerifiedUser() &&
         isValidId(evidenceId) &&
         isValidEvidenceSubmission(incoming()) &&
         incoming().evidenceId == evidenceId &&
         incoming().ownerId == request.auth.uid &&
+        incoming().isBlurry == false &&
+        incoming().blurReason == '' &&
         incoming().reviewStatus == 'submitted' &&
         incoming().chamberRemarks == '' &&
         incoming().createdAt == request.time &&
@@ -289,16 +479,19 @@ service cloud.firestore {
         incoming().ownerId == existing().ownerId &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        (existing().reviewStatus != 'verified_by_chamber' || isAdmin()) &&
-        isAdmin() &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['reviewStatus', 'chamberRemarks', 'updatedAt']);
-      allow delete: if false;
+        (existing().reviewStatus != 'verified_by_chamber' || isChamberTeam()) &&
+        isChamberTeam() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'documentTitle', 'annexureNumber', 'isBlurry', 'blurReason',
+          'reviewStatus', 'chamberRemarks', 'updatedAt'
+        ]);
+      allow delete: if isAdmin();
     }
 
     // Legal Case Consultation Inquiries
     match /case_inquiries/{inquiryId} {
-      allow get: if isValidId(inquiryId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
-      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow get: if isValidId(inquiryId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isChamberTeam());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isChamberTeam());
       allow create: if isVerifiedUser() &&
         isValidId(inquiryId) &&
         isValidCaseInquiry(incoming()) &&
@@ -315,9 +508,162 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
         (existing().status != 'archived' || isAdmin()) &&
-        isAdmin() &&
+        isChamberTeam() &&
         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
-      allow delete: if false;
+      allow delete: if isAdmin();
+    }
+
+    // Client-Separated Litigation Drafts (Google Docs & Drive integration)
+    match /litigation_drafts/{draftId} {
+      allow get: if isValidId(draftId) && isVerifiedUser() && (
+        isChamberTeam() ||
+        (request.auth.token.email is string && existing().clientEmail == request.auth.token.email.lower())
+      );
+      allow list: if isVerifiedUser() && (
+        isChamberTeam() ||
+        (request.auth.token.email is string && existing().clientEmail == request.auth.token.email.lower())
+      );
+      allow create: if isChamberTeam() &&
+        isValidId(draftId) &&
+        isValidLitigationDraft(incoming()) &&
+        incoming().draftId == draftId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(draftId) &&
+        isValidLitigationDraft(incoming()) &&
+        incoming().draftId == existing().draftId &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (existing().status != 'filed' || isAdmin()) &&
+        (
+          (
+            isChamberTeam() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'clientName', 'clientPhone', 'clientEmail', 'petitionNumber',
+              'draftType', 'title', 'draftContent', 'googleDocId', 'googleDocUrl',
+              'driveFolderId', 'allowClientEdit', 'status', 'lastEditedByEmail', 'updatedAt'
+            ])
+          ) ||
+          (
+            request.auth.token.email is string &&
+            existing().clientEmail == request.auth.token.email.lower() &&
+            existing().allowClientEdit == true &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'draftContent', 'lastEditedByEmail', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin();
+    }
+
+    // Court Hearings & Meet Dates (Calendar & Meet integration)
+    match /court_hearings/{hearingId} {
+      allow get: if isValidId(hearingId) && isVerifiedUser() && (
+        isChamberTeam() ||
+        (request.auth.token.email is string && existing().clientEmail == request.auth.token.email.lower())
+      );
+      allow list: if isVerifiedUser() && (
+        isChamberTeam() ||
+        (request.auth.token.email is string && existing().clientEmail == request.auth.token.email.lower())
+      );
+      allow create: if isChamberTeam() &&
+        isValidId(hearingId) &&
+        isValidCourtHearing(incoming()) &&
+        incoming().hearingId == hearingId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isChamberTeam() &&
+        isValidId(hearingId) &&
+        isValidCourtHearing(incoming()) &&
+        incoming().hearingId == existing().hearingId &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (existing().status != 'completed' || isAdmin()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'clientName', 'clientEmail', 'clientPhone', 'petitionNumber',
+          'caseTitle', 'hearingDateIso', 'courtRoom', 'purpose',
+          'meetLink', 'googleEventId', 'status', 'updatedAt'
+        ]);
+      allow delete: if isAdmin();
+    }
+
+    // Pending Work Notifications & Priority Queue (Chamber Team only)
+    match /chamber_tasks/{taskId} {
+      allow get: if isValidId(taskId) && isChamberTeam();
+      allow list: if isChamberTeam();
+      allow create: if isChamberTeam() &&
+        isValidId(taskId) &&
+        isValidChamberTask(incoming()) &&
+        incoming().taskId == taskId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isChamberTeam() &&
+        isValidId(taskId) &&
+        isValidChamberTask(incoming()) &&
+        incoming().taskId == existing().taskId &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (existing().status != 'done' || isAdmin()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'caseReference', 'priority', 'assignedTo', 'dueDate', 'status', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isAdmin();
+    }
+
+    // Advocate Admin Earnings Ledger (strictly Admin only)
+    match /counsel_fees/{feeId} {
+      allow get: if isValidId(feeId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(feeId) &&
+        isValidCounselFee(incoming()) &&
+        incoming().feeId == feeId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(feeId) &&
+        isValidCounselFee(incoming()) &&
+        incoming().feeId == existing().feeId &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'clientName', 'caseReference', 'matterCategory', 'amountInr', 'paymentStatus', 'recordedDate', 'updatedAt'
+        ]);
+      allow delete: if isAdmin();
+    }
+
+    // Direct Client-Chamber Messages
+    match /chamber_messages/{messageId} {
+      allow get: if isValidId(messageId) && isVerifiedUser() && (
+        isChamberTeam() ||
+        (request.auth.token.email is string && existing().clientEmail == request.auth.token.email.lower())
+      );
+      allow list: if isVerifiedUser() && (
+        isChamberTeam() ||
+        (request.auth.token.email is string && existing().clientEmail == request.auth.token.email.lower())
+      );
+      allow create: if isVerifiedUser() &&
+        isValidId(messageId) &&
+        isValidChamberMessage(incoming()) &&
+        incoming().messageId == messageId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        (
+          (incoming().senderRole == 'advocate_admin' && isAdmin()) ||
+          (incoming().senderRole == 'stenographer' && isStenographer()) ||
+          (incoming().senderRole == 'client' && request.auth.token.email is string && incoming().clientEmail == request.auth.token.email.lower())
+        );
+      allow update: if false;
+      allow delete: if isAdmin();
     }
   }
 }
