@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ADVOCATE_PROFILE, CHAMBER_ADDRESSES } from './chamberConfig';
 
 export type AppRoute =
   | '/'
@@ -17,28 +18,23 @@ export interface RouteSeoMeta {
 export const ROUTE_SEO: Record<AppRoute, RouteSeoMeta> = {
   '/': {
     title: 'Advocate High Court Allahabad | Certified Copies Online',
-    description:
-      'Apply online for Allahabad High Court certified copies with instant pricing, live registry tracking, and India Post delivery. Counsel by Adv. Dinesh Chandra Dwivedi, Chamber 4, Roll 10545.',
+    description: `Apply online for Allahabad High Court certified copies with instant pricing, live registry tracking, and India Post delivery. Counsel by ${ADVOCATE_PROFILE.fullName}, ${CHAMBER_ADDRESSES.highCourtChamber.shortName}, Roll ${ADVOCATE_PROFILE.rollNumber}.`,
   },
   '/certified-copies': {
     title: 'Certified Copies High Court Allahabad | Apply Online & Fee Calculator',
-    description:
-      'Apply online for Allahabad High Court certified order copies with page-based pricing, India Post home delivery, or Chamber No. 4 pickup.',
+    description: `Apply online for Allahabad High Court certified order copies with page-based pricing, India Post home delivery, or ${CHAMBER_ADDRESSES.highCourtChamber.shortName} pickup.`,
   },
   '/track-status': {
     title: 'Track Certified Copy Status Live | High Court Allahabad',
-    description:
-      'Track your Allahabad High Court certified copy application in real time from Registry filing and stamping to India Post dispatch or Chamber No. 4 pickup.',
+    description: `Track your Allahabad High Court certified copy application in real time from Registry filing and stamping to India Post dispatch or ${CHAMBER_ADDRESSES.highCourtChamber.shortName} pickup.`,
   },
   '/evidence-vault': {
     title: 'Secure Case Evidence Upload | Adv. Dinesh Chandra Dwivedi',
-    description:
-      'Submit case annexures, FIR copies, deeds, and lower-court orders securely to Chamber No. 4, High Court Allahabad with SHA-256 integrity verification.',
+    description: `Submit case annexures, FIR copies, deeds, and lower-court orders securely to ${CHAMBER_ADDRESSES.highCourtChamber.name} with SHA-256 integrity verification.`,
   },
   '/practice': {
     title: 'Advocate Dinesh Chandra Dwivedi | High Court Allahabad Counsel',
-    description:
-      'All-jurisdiction High Court litigation in Writ, Criminal, Bail, Civil, Service, Family & Revenue matters. Bar Council of U.P. 5471/2008, Roll 10545, A/D0646/2013.',
+    description: `High Court & Tribunal litigation in Writ-A, Writ-B (Land/DDC/Consolidation), Writ-C (Rent Control/DRT/Electricity/Civil), PIL, Company/NCLT, CAT/AFT/RERA, Criminal & Bail. Bar Council of U.P. ${ADVOCATE_PROFILE.barCouncilReg}, Roll ${ADVOCATE_PROFILE.rollNumber}.`,
   },
   '/workspace': {
     title: 'Litigation Drafting & Client Workspace | Adv. D. C. Dwivedi',
@@ -46,9 +42,8 @@ export const ROUTE_SEO: Record<AppRoute, RouteSeoMeta> = {
       'Role-protected chamber workspace for Writ and Bail drafting via Google Docs & Drive, upcoming court hearing calendars, Google Meet conferences, and Annexure review.',
   },
   '/chamber': {
-    title: 'Chamber No. 4 & Salori Office | High Court Allahabad Contact',
-    description:
-      'Visit Chamber No. 4 at High Court of Judicature at Allahabad or Office at 8A/2, Salori, Allahabad. Direct phone: 9935761632.',
+    title: `${CHAMBER_ADDRESSES.highCourtChamber.shortName} & ${CHAMBER_ADDRESSES.officeChamber.shortName} | High Court Allahabad Contact`,
+    description: `Visit ${CHAMBER_ADDRESSES.highCourtChamber.name} or Chamber at ${CHAMBER_ADDRESSES.officeChamber.name}. Direct phone: ${ADVOCATE_PROFILE.officialPhone}.`,
   },
 };
 

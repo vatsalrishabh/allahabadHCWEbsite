@@ -30,6 +30,7 @@ import { EvidenceVaultSection } from './components/EvidenceVaultSection';
 import { PracticeAndCounselSection } from './components/PracticeAndCounselSection';
 import { ChamberLocationPage } from './components/ChamberLocationPage';
 import { LegalWorkspacePage } from './components/LegalWorkspacePage';
+import { ADVOCATE_PROFILE, CHAMBER_ADDRESSES } from './lib/chamberConfig';
 import {
   getOfficialWhatsAppHref,
   OFFICIAL_PHONE_DISPLAY,
@@ -329,7 +330,9 @@ function AdvocatePortalApp() {
               </>
             ) : (
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span>High Court Chamber No. 4 · Office: 8A/2, Salori, Allahabad</span>
+                <span>
+                  {CHAMBER_ADDRESSES.highCourtChamber.name} · {CHAMBER_ADDRESSES.officeChamber.name}
+                </span>
                 <span aria-hidden="true">·</span>
                 <a
                   href={OFFICIAL_TEL_HREF}
@@ -469,14 +472,20 @@ function AdvocatePortalApp() {
         <div className="max-w-7xl mx-auto px-6 flex flex-wrap items-center justify-between gap-4 text-xs">
           <div>
             <span className="font-serif text-sm font-semibold text-white">
-              Mr. Dinesh Chandra Dwivedi, Advocate
+              {ADVOCATE_PROFILE.fullName}, Advocate
             </span>
             <span aria-hidden="true"> · </span>
-            <span>S/o Parmanand Dwivedi</span>
+            <span>S/o {ADVOCATE_PROFILE.fatherName}</span>
             <span aria-hidden="true"> · </span>
-            <span className="font-mono text-[#D4AF6A]">Bar Council of U.P. 5471/2008</span>
+            <span className="font-mono text-[#D4AF6A]">
+              Bar Council of U.P. {ADVOCATE_PROFILE.barCouncilReg}
+            </span>
             <span aria-hidden="true"> · </span>
-            <span className="font-mono">10545 · A/D0646/2013</span>
+            <span className="font-mono">
+              {ADVOCATE_PROFILE.rollNumber} · {ADVOCATE_PROFILE.aorNumber}
+            </span>
+            <span aria-hidden="true"> · </span>
+            <span>{CHAMBER_ADDRESSES.officeChamber.name}</span>
             <span aria-hidden="true"> · </span>
             <a href={OFFICIAL_TEL_HREF} className="font-mono hover:text-white underline-offset-2 hover:underline">
               {OFFICIAL_PHONE_NUMBER}

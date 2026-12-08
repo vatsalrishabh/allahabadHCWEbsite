@@ -21,6 +21,7 @@ import {
   Route as RouteIcon,
   Search,
 } from 'lucide-react';
+import { CHAMBER_ADDRESSES } from '../lib/chamberConfig';
 
 const MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
 const ATTRIBUTION_IDS = ['gmp_mcp_codeassist_v1_aistudio'];
@@ -97,7 +98,7 @@ interface PlacesLibLike {
 }
 
 interface ResolvedPlace {
-  key: 'high_court' | 'salori';
+  key: 'high_court' | 'office_chamber';
   label: string;
   subtitle: string;
   query: string;
@@ -117,22 +118,22 @@ interface AutocompleteCandidate {
 type ComputeRoutesPromise = Promise<{ routes?: ComputedRouteLike[] }>;
 
 const CHAMBER_SEARCH_TARGETS: Array<{
-  key: 'high_court' | 'salori';
+  key: 'high_court' | 'office_chamber';
   label: string;
   subtitle: string;
   query: string;
 }> = [
   {
     key: 'high_court',
-    label: 'Chamber No. 4, Allahabad High Court',
+    label: CHAMBER_ADDRESSES.highCourtChamber.name,
     subtitle: 'Primary Filing & Certified Copy Pickup Desk',
-    query: 'High Court of Judicature at Allahabad, Prayagraj, Uttar Pradesh',
+    query: CHAMBER_ADDRESSES.highCourtChamber.mapQuery,
   },
   {
-    key: 'salori',
-    label: '8A/2, Salori, Allahabad Office',
+    key: 'office_chamber',
+    label: CHAMBER_ADDRESSES.officeChamber.name,
     subtitle: 'Evening Legal Conferences & Brief Review',
-    query: 'Salori, Prayagraj, Uttar Pradesh',
+    query: CHAMBER_ADDRESSES.officeChamber.mapQuery,
   },
 ];
 
@@ -327,7 +328,9 @@ function ChamberMarkerPin({
         <InfoWindow anchor={marker} onCloseClick={() => setInfoOpen(false)}>
           <div className="p-1 max-w-[240px] space-y-1 text-[#0F172A]">
             <div className="text-[11px] font-mono uppercase tracking-wider text-[#9A732E]">
-              {place.key === 'high_court' ? 'Court Chamber' : 'Salori Office'}
+              {place.key === 'high_court'
+                ? 'Court Chamber'
+                : CHAMBER_ADDRESSES.officeChamber.shortName}
             </div>
             <div className="font-serif text-sm font-semibold">{place.label}</div>
             <div className="text-xs text-slate-600">{place.formattedAddress}</div>
@@ -345,7 +348,7 @@ function InteractiveChamberMapInner() {
 
   const [placesMap, setPlacesMap] = useState<Record<string, ResolvedPlace>>({});
   const [placesError, setPlacesError] = useState<string | null>(null);
-  const [activeDestKey, setActiveDestKey] = useState<'high_court' | 'salori'>('high_court');
+  const [activeDestKey, setActiveDestKey] = useState<'high_court' | 'office_chamber'>('high_court');
 
   const [originQuery, setOriginQuery] = useState('');
   const [suggestions, setSuggestions] = useState<AutocompleteCandidate[]>([]);
@@ -365,7 +368,7 @@ function InteractiveChamberMapInner() {
   const sessionTokenRef = useRef<unknown>(null);
   const lastAutocompleteErrorKeyRef = useRef<string | null>(null);
 
-  // Dynamically resolve Chamber No. 4 & Salori Office coordinates via Places Text Search
+  // Dynamically resolve Chamber No. 4 & Naini Chamber coordinates via Places Text Search
   useEffect(() => {
     if (!placesLib || placesFetchedRef.current) return;
     placesFetchedRef.current = true;
@@ -420,7 +423,7 @@ function InteractiveChamberMapInner() {
 
   const activeDest = placesMap[activeDestKey] ?? placesMap.high_court ?? null;
 
-  // Pan map when user switches target between High Court Chamber & Salori Office
+  // Pan map when user switches target between High Court Chamber & Naini Chamber
   useEffect(() => {
     if (!map || !activeDest) return;
     map.panTo(activeDest.location);
@@ -547,7 +550,8 @@ function InteractiveChamberMapInner() {
               Google Maps Directions & Locator
             </p>
             <h2 className="font-serif text-2xl font-semibold text-[#0F172A] mt-1">
-              Navigate to Chamber No. 4 or Salori Office
+              Navigate to {CHAMBER_ADDRESSES.highCourtChamber.shortName} or{' '}
+              {CHAMBER_ADDRESSES.officeChamber.shortName}
             </h2>
             <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
               Select either Prayagraj destination and enter your starting station, locality, or GPS location to compute a live door-to-door route.
@@ -721,7 +725,8 @@ function InteractiveChamberMapInner() {
                 Google Map Preview Temporarily Unavailable
               </p>
               <p className="text-xs text-slate-600 max-w-sm">
-                Use the direct Chamber No. 4 (High Court Allahabad) or 8A/2 Salori directions links alongside to navigate immediately.
+                Use the direct {CHAMBER_ADDRESSES.highCourtChamber.shortName} or{' '}
+                {CHAMBER_ADDRESSES.officeChamber.name} directions links alongside to navigate immediately.
               </p>
             </div>
           ) : (

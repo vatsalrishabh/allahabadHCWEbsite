@@ -18,6 +18,7 @@ import {
   OFFICIAL_PHONE_NUMBER,
   OFFICIAL_TEL_HREF,
 } from '../lib/contact';
+import { ADVOCATE_PROFILE, CHAMBER_ADDRESSES } from '../lib/chamberConfig';
 import {
   calculateCertifiedCopyFee,
   FEE_SCHEDULE,
@@ -77,8 +78,8 @@ const FAQ_ITEMS = [
     a: 'If you choose Home Delivery via India Post, postage and waterproof packaging scale automatically based on document page volume so multi-page bundles ship safely with an official consignment number. Chamber No. 4 Pickup carries ₹0 delivery fee.',
   },
   {
-    q: 'Does Mr. Dinesh Chandra Dwivedi handle litigation across all case types?',
-    a: 'Yes. Enrolled with the Bar Council of U.P. since 05-11-2008 (Reg. 5471/2008, Roll 10545, AOR A/D0646/2013), he represents clients across Bail, Writ Petitions, Criminal Appeals, Civil Suits, Service, Family, and Revenue matters.',
+    q: 'Does Mr. Dinesh Chandra Dwivedi handle Writ-B (DDC), Writ-C (Rent Control), PIL, Company & Tribunal matters?',
+    a: `Yes. Enrolled with the Bar Council of U.P. since ${ADVOCATE_PROFILE.enrolmentDate} (Reg. ${ADVOCATE_PROFILE.barCouncilReg}, Roll ${ADVOCATE_PROFILE.rollNumber}, AOR ${ADVOCATE_PROFILE.aorNumber}), he handles Writ-A (Service), Writ-B (Land Disputes & DDC Consolidation), Writ-C (Rent Control, DRT, Electricity, Police Protection & University), Division Bench PILs, Company/NCLT cases, Tribunals (CAT, DRT, AFT, UPPST, RERA), Bail, Criminal & Civil appeals.`,
   },
 ];
 
@@ -274,7 +275,10 @@ export function HomeOverviewPage({
               </div>
             </div>
             <div className="p-5 space-y-1">
-              <div className="text-xs text-slate-400">Salori Office & Direct Mobile</div>
+              <div className="text-xs text-slate-400">Chamber Address & Direct Mobile</div>
+              <div className="text-xs font-medium text-white">
+                {CHAMBER_ADDRESSES.officeChamber.name}
+              </div>
               <div className="font-mono text-sm font-semibold tabular-nums text-[#D4AF6A] flex flex-wrap items-center gap-2">
                 <a href={OFFICIAL_TEL_HREF} className="hover:underline">
                   {OFFICIAL_PHONE_NUMBER}
@@ -503,10 +507,10 @@ export function HomeOverviewPage({
               <div className="space-y-3">
                 <div className="text-xs font-mono text-[#B08639]">02.</div>
                 <h3 className="font-serif text-2xl font-semibold text-[#0F172A]">
-                  All-Jurisdiction Litigation Counsel
+                  High Court, Writ & Tribunal Counsel
                 </h3>
                 <p className="text-sm text-slate-600 leading-relaxed">
-                  Representation in Bail, Writ Petitions, Criminal Appeals, Civil Suits, Service, Family, and U.P. Revenue disputes backed by 18 years of High Court standing.
+                  Representation in Writ-A, Writ-B (Land & DDC Consolidation), Writ-C (Rent Control, DRT, Electricity & Police Protection), PIL, Company/NCLT, Tribunals (CAT, AFT, UPPST, RERA), Bail, Criminal & Civil appeals.
                 </p>
               </div>
               <button

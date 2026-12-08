@@ -4,6 +4,11 @@ import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { CheckCircle2, MessageCircle, PhoneCall, Scale, Send } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import {
+  ADVOCATE_PROFILE,
+  CHAMBER_ADDRESSES,
+  PRACTICE_AREAS,
+} from '../lib/chamberConfig';
+import {
   getOfficialWhatsAppHref,
   OFFICIAL_PHONE_DISPLAY,
   OFFICIAL_PHONE_NUMBER,
@@ -14,45 +19,6 @@ interface PracticeAndCounselSectionProps {
   user: User | null;
   onRequireSignIn: () => Promise<User | null>;
 }
-
-const PRACTICE_AREAS = [
-  {
-    index: '01',
-    title: 'Constitutional & Writ Jurisdiction',
-    detail:
-      'Article 226 & 227 petitions before the Allahabad High Court challenging arbitrary administrative action, detention, licensing, and statutory orders.',
-  },
-  {
-    index: '02',
-    title: 'Criminal Appeals, Bail & Quashing',
-    detail:
-      'Regular & anticipatory bail applications, Section 482 CrPC / BNSS quashing petitions, criminal revisions, and trial-to-High-Court appellate defence.',
-  },
-  {
-    index: '03',
-    title: 'Civil Litigation, First & Second Appeals',
-    detail:
-      'Title suits, injunctions, specific performance, partition, execution proceedings, and civil appeals across High Court and District Courts.',
-  },
-  {
-    index: '04',
-    title: 'Service, Education & Departmental Matters',
-    detail:
-      'Representation for government employees, teachers, police personnel, and institutional staff in transfer, dismissal, pension, and promotion disputes.',
-  },
-  {
-    index: '05',
-    title: 'Land Acquisition, Revenue & Consolidation',
-    detail:
-      'U.P. Revenue Code disputes, consolidation writs, mutation appeals, compensation enhancement, and agricultural land title litigation.',
-  },
-  {
-    index: '06',
-    title: 'Matrimonial, Family & Commercial Disputes',
-    detail:
-      'Matrimonial appeals, maintenance, guardianship, arbitration petitions, cheque dishonour (NI Act), and contractual recovery matters.',
-  },
-];
 
 export function PracticeAndCounselSection({
   user,
@@ -189,8 +155,10 @@ export function PracticeAndCounselSection({
                     <dd className="font-mono text-[#0F172A]">Chamber No. 4</dd>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <dt className="text-slate-500">Office & Residence</dt>
-                    <dd className="text-right text-[#0F172A]">8A/2, Salori, Allahabad</dd>
+                    <dt className="text-slate-500">Chamber Address</dt>
+                    <dd className="text-right text-[#0F172A]">
+                      {CHAMBER_ADDRESSES.officeChamber.name}
+                    </dd>
                   </div>
                   <div className="flex justify-between gap-2">
                     <dt className="text-slate-500">Direct Phone</dt>
@@ -227,13 +195,13 @@ export function PracticeAndCounselSection({
           <div className="lg:col-span-8 space-y-8">
             <div className="max-w-2xl">
               <p className="text-xs font-mono tracking-widest uppercase text-[#9A732E] mb-3">
-                Comprehensive Litigation Counsel
+                Comprehensive High Court & Tribunal Counsel
               </p>
               <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0F172A] tracking-tight text-balance">
-                Representation Across All Civil, Criminal, Writ & Appellate Matters
+                Writ-A, Writ-B (DDC), Writ-C (Rent Control), PIL, Company & Tribunals
               </h2>
               <p className="mt-3 text-base text-slate-600 leading-relaxed">
-                Enrolled with the Bar Council of Uttar Pradesh on 05-11-2008 and Advocate-on-Record at the High Court of Judicature at Allahabad (A/D0646/2013), Mr. Dinesh Chandra Dwivedi accepts briefs across all branches of litigation and advisory work.
+                Enrolled with the Bar Council of Uttar Pradesh on {ADVOCATE_PROFILE.enrolmentDate} and Advocate-on-Record at the High Court of Judicature at Allahabad ({ADVOCATE_PROFILE.aorNumber}), {ADVOCATE_PROFILE.fullName} represents petitioners and respondents across High Court writs, tribunals, and appellate branches.
               </p>
             </div>
 
@@ -241,13 +209,26 @@ export function PracticeAndCounselSection({
               {PRACTICE_AREAS.map((area) => (
                 <div
                   key={area.index}
-                  className="bg-white border border-slate-200 p-6 space-y-2.5 hover:border-[#B08639] transition-colors"
+                  className="bg-white border border-slate-200 p-6 space-y-3 hover:border-[#B08639] transition-colors"
                 >
-                  <div className="text-xs font-mono text-[#9A732E]">{area.index}.</div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-mono text-[#9A732E]">{area.index}.</span>
+                    <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500">
+                      {area.code}
+                    </span>
+                  </div>
                   <h3 className="font-serif text-xl font-semibold text-[#0F172A]">
                     {area.title}
                   </h3>
                   <p className="text-sm text-slate-600 leading-relaxed">{area.detail}</p>
+                  <ul className="pt-1 space-y-1 text-xs text-slate-700 border-t border-slate-100">
+                    {area.highlights.map((item) => (
+                      <li key={item} className="flex items-center gap-1.5">
+                        <span className="w-1 h-1 bg-[#B08639] shrink-0" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               ))}
             </div>
@@ -267,7 +248,9 @@ export function PracticeAndCounselSection({
               Schedule a Legal Consultation for Any Case
             </h3>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Submit your case summary to arrange an in-person meeting at Chamber No. 4 (High Court Allahabad), at the Salori Office (8A/2, Salori, Allahabad), or a direct telephone consultation.
+              Submit your case summary to arrange an in-person meeting at{' '}
+              {CHAMBER_ADDRESSES.highCourtChamber.name}, at {CHAMBER_ADDRESSES.officeChamber.name},
+              or a direct telephone consultation.
             </p>
             <div className="pt-4 border-t border-slate-200 space-y-3 text-sm text-[#0F172A]">
               <div className="flex items-center gap-2 font-mono tabular-nums">
@@ -297,7 +280,8 @@ export function PracticeAndCounselSection({
                 </a>
               </div>
               <p className="text-xs text-slate-500">
-                High Court Chamber Hours: 10:00 AM – 4:30 PM · Salori Office Evening: 6:00 PM – 9:00 PM
+                High Court Chamber: {CHAMBER_ADDRESSES.highCourtChamber.hours} ·{' '}
+                {CHAMBER_ADDRESSES.officeChamber.shortName}: {CHAMBER_ADDRESSES.officeChamber.hours}
               </p>
             </div>
           </div>
@@ -332,11 +316,17 @@ export function PracticeAndCounselSection({
                   <option value="High Court of Judicature at Allahabad">
                     High Court of Judicature at Allahabad
                   </option>
+                  <option value="NCLT / Company Law Bench">
+                    NCLT / Company Law Bench
+                  </option>
+                  <option value="CAT / DRT / AFT / UPPST / UP-RERA">
+                    CAT / DRT / AFT / UPPST / UP-RERA
+                  </option>
+                  <option value="Board of Revenue / DDC Consolidation">
+                    Board of Revenue / DDC Consolidation
+                  </option>
                   <option value="District & Sessions Court, Prayagraj">
                     District & Sessions Court, Prayagraj
-                  </option>
-                  <option value="Tribunal / Board of Revenue U.P.">
-                    Tribunal / Board of Revenue U.P.
                   </option>
                   <option value="Pre-Litigation / Advisory">
                     Pre-Litigation / Advisory
@@ -379,8 +369,12 @@ export function PracticeAndCounselSection({
                   }
                   className="mt-1.5 w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 focus:outline-none focus:border-[#B08639]"
                 >
-                  <option value="chamber_visit">High Court Chamber No. 4</option>
-                  <option value="office_salori">Salori Office (8A/2, Salori)</option>
+                  <option value="chamber_visit">
+                    {CHAMBER_ADDRESSES.highCourtChamber.shortName} (High Court)
+                  </option>
+                  <option value="office_salori">
+                    {CHAMBER_ADDRESSES.officeChamber.name}
+                  </option>
                   <option value="phone_call">Telephone Consultation</option>
                 </select>
               </label>

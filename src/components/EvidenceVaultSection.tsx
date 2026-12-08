@@ -45,11 +45,15 @@ interface EvidenceVaultSectionProps {
 }
 
 const EVIDENCE_CATEGORIES = [
-  'Writ Petition Annexures',
+  'Writ Petition Annexures (Writ-A / B / C)',
+  'Consolidation / DDC / SOC / Revenue Orders',
+  'Rent Control / Tenancy Deeds & Receipts',
+  'PIL Public Record & Encroachment Proof',
+  'Company / NCLT / Tribunal Pleadings',
   'FIR / Charge Sheet / Bail Papers',
   'Civil Plaint / Written Statement',
   'Lower Court Impugned Order',
-  'Property Deed / Revenue Record',
+  'Property Deed / Sale Agreement',
   'Service / Employment Record',
   'Matrimonial / Family Evidence',
   'Affidavit & Vakalatnama',

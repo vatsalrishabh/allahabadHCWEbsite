@@ -1,6 +1,7 @@
 import { Building2, Clock, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { ChamberAdminDesk } from './ChamberAdminDesk';
 import { ChamberMapSection } from './ChamberMapSection';
+import { CHAMBER_ADDRESSES, ADVOCATE_PROFILE } from '../lib/chamberConfig';
 import {
   getOfficialWhatsAppHref,
   OFFICIAL_PHONE_DISPLAY,
@@ -22,10 +23,10 @@ export function ChamberLocationPage({ isAdmin, onNavigate }: ChamberLocationPage
             Prayagraj Offices & Court Chamber
           </p>
           <h1 className="font-serif text-4xl sm:text-5xl font-semibold text-[#0F172A] tracking-tight text-balance">
-            Chamber No. 4, High Court Allahabad & Salori Office
+            {CHAMBER_ADDRESSES.highCourtChamber.name} & {CHAMBER_ADDRESSES.officeChamber.name}
           </h1>
           <p className="mt-3 text-base text-slate-600 leading-relaxed">
-            In-person certified copy collections, Vakalatnama signings, and scheduled legal conferences with Mr. Dinesh Chandra Dwivedi (Enrolment: Bar Council of U.P. 5471/2008 · Roll 10545 · A/D0646/2013).
+            In-person certified copy collections, Vakalatnama signings, and scheduled legal conferences with {ADVOCATE_PROFILE.fullName} (Enrolment: Bar Council of U.P. {ADVOCATE_PROFILE.barCouncilReg} · Roll {ADVOCATE_PROFILE.rollNumber} · {ADVOCATE_PROFILE.aorNumber}).
           </p>
         </div>
 
@@ -36,31 +37,31 @@ export function ChamberLocationPage({ isAdmin, onNavigate }: ChamberLocationPage
               <span>Chamber in High Court</span>
             </div>
             <h2 className="font-serif text-2xl font-semibold text-[#0F172A]">
-              Chamber No. 4, High Court Allahabad
+              {CHAMBER_ADDRESSES.highCourtChamber.name}
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed">
-              High Court of Judicature at Allahabad, Prayagraj, Uttar Pradesh. Primary counter for certified copy pickups, urgent mentions, and High Court registry filings.
+              High Court of Judicature at Allahabad, Prayagraj, Uttar Pradesh ({CHAMBER_ADDRESSES.highCourtChamber.pinCode}). Primary counter for certified copy pickups, urgent mentions, and High Court registry filings.
             </p>
             <div className="pt-2 flex items-center gap-2 text-xs text-slate-500">
               <Clock className="w-3.5 h-3.5 text-[#B08639]" />
-              <span>10:00 AM – 4:30 PM (Court Working Days)</span>
+              <span>{CHAMBER_ADDRESSES.highCourtChamber.hours}</span>
             </div>
           </div>
 
           <div className="bg-white border border-slate-200 p-7 space-y-3 shadow-sm">
             <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#9A732E]">
               <MapPin className="w-4 h-4 text-[#B08639]" />
-              <span>Residence & Salori Office</span>
+              <span>{CHAMBER_ADDRESSES.officeChamber.areaTitle}</span>
             </div>
             <h2 className="font-serif text-2xl font-semibold text-[#0F172A]">
-              8A/2, Salori, Allahabad
+              {CHAMBER_ADDRESSES.officeChamber.name}
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Prayagraj, Uttar Pradesh. Evening client consultations, detailed brief drafting, document inspection, and conference reviews by appointment.
+              {CHAMBER_ADDRESSES.officeChamber.streetAddress}, {CHAMBER_ADDRESSES.officeChamber.city}, {CHAMBER_ADDRESSES.officeChamber.state} ({CHAMBER_ADDRESSES.officeChamber.pinCode}). Evening client consultations, detailed brief drafting, document inspection, and conference reviews by appointment.
             </p>
             <div className="pt-2 flex items-center gap-2 text-xs text-slate-500">
               <Clock className="w-3.5 h-3.5 text-[#B08639]" />
-              <span>6:00 PM – 9:00 PM (By Prior Appointment)</span>
+              <span>{CHAMBER_ADDRESSES.officeChamber.hours}</span>
             </div>
           </div>
 

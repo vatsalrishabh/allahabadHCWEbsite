@@ -39,14 +39,17 @@ interface CertifiedCopyPortalProps {
 
 const MATTER_TYPES = [
   'Bail Application',
-  'Writ Petition (Civil / Criminal)',
+  'Writ-A (Service & Employment)',
+  'Writ-B (Land / Consolidation / DDC)',
+  'Writ-C (Rent Control / Civil Writ / DRT)',
+  'Public Interest Litigation (PIL)',
+  'Company Petition / NCLT Matter',
+  'Tribunal Order (CAT / DRT / AFT / RERA)',
   'Criminal Appeal',
   'Application U/S 482 CrPC / BNSS',
   'Civil Suit / First Appeal',
   'Second Appeal',
-  'Service & Employment Matter',
   'Family & Matrimonial',
-  'Land & Revenue Matter',
   'Revision / Misc Application',
 ];
 
