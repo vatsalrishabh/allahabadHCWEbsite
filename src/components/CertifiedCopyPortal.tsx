@@ -934,6 +934,8 @@ export function CertifiedCopyPortal({
         breakdown={breakdown}
         caseNumber={caseNumber || 'New Filing'}
         applicantName={applicantName || user?.displayName || 'Applicant'}
+        applicantEmail={(email || user?.email || '').trim()}
+        applicantPhone={phone.trim()}
         onPaymentSuccess={handlePaymentVerified}
       />
     </section>

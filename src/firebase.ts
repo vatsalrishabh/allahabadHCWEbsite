@@ -72,14 +72,34 @@ export async function signInWithGoogleWorkspace(includeWorkspaceScopes = true): 
   if (includeWorkspaceScopes) {
     WORKSPACE_SCOPES.forEach((scope) => provider.addScope(scope));
   }
-  const result = await signInWithPopup(auth, provider);
-  const credential = GoogleAuthProvider.credentialFromResult(result);
-  const token = credential?.accessToken ?? null;
-  if (token) {
-    cachedWorkspaceToken = token;
-    notifyTokenListeners(token);
+  try {
+    const result = await signInWithPopup(auth, provider);
+    const credential = GoogleAuthProvider.credentialFromResult(result);
+    const token = credential?.accessToken ?? null;
+    if (token) {
+      cachedWorkspaceToken = token;
+      notifyTokenListeners(token);
+    }
+    return { user: result.user, accessToken: token };
+  } catch (err) {
+    const code =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? String((err as { code?: unknown }).code)
+        : '';
+    if (code === 'auth/unauthorized-domain') {
+      const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+      throw new Error(
+        `Domain "${host}" is not authorized in Firebase Authentication. Add "${host}" under Authentication -> Settings -> Authorized domains in Firebase Console for project ${firebaseConfig.projectId}.`,
+      );
+    }
+    if (code === 'auth/popup-blocked') {
+      throw new Error('Google Sign-In popup was blocked by the browser. Please allow popups and try again.');
+    }
+    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+      throw new Error('Google Sign-In window was closed before completing sign-in.');
+    }
+    throw err;
   }
-  return { user: result.user, accessToken: token };
 }
 
 export async function signOutChamberSession(): Promise<void> {

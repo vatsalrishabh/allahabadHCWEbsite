@@ -21,7 +21,34 @@ const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
 const ADMIN_EMAIL = 'vatsalrishabh00@gmail.com';
-const PAYMENT_HMAC_SECRET = process.env.PAYMENT_HMAC_SECRET || crypto.randomBytes(32).toString('hex');
+const RAW_TOKEN_SOURCE =
+  process.env.PAYMENT_HMAC_SECRET?.trim() ||
+  process.env.RAZORPAY_KEY_SECRET?.trim() ||
+  crypto.randomBytes(32).toString('hex');
+const PAYMENT_HMAC_SECRET = crypto
+  .createHmac('sha256', RAW_TOKEN_SOURCE)
+  .update('dcd-chamber-order-token-v1')
+  .digest('hex');
+
+function getRazorpayCredentials(): { keyId: string; keySecret: string } | null {
+  const keyId = process.env.RAZORPAY_KEY_ID?.trim() || '';
+  const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim() || '';
+  if (!keyId || !keySecret) {
+    return null;
+  }
+  return { keyId, keySecret };
+}
+
+function razorpayBasicAuthHeader(keyId: string, keySecret: string): string {
+  return `Basic ${Buffer.from(`${keyId}:${keySecret}`, 'utf8').toString('base64')}`;
+}
+
+function normalizePaymentMethod(rawMethod: unknown): PaymentMethod {
+  if (rawMethod === 'upi') return 'upi';
+  if (rawMethod === 'card') return 'card';
+  if (rawMethod === 'netbanking') return 'netbanking';
+  return 'netbanking';
+}
 
 const firebaseConfigPath = path.resolve(__dirname, 'firebase-applet-config.json');
 const firebaseConfigRaw = fs.existsSync(firebaseConfigPath)
@@ -263,7 +290,7 @@ export async function createApp(): Promise<Express> {
     res.json({ status: 'ok', service: 'dcd-high-court-chamber' });
   });
 
-  // 1. Online Payment Gateway — Create Authoritative Order
+  // 1. Razorpay Payment Gateway — Create Authoritative Order
   app.post('/api/payments/create-order', async (req: Request, res: Response) => {
     const user = await verifyFirebaseIdToken(req);
     if (!user) {
@@ -271,12 +298,24 @@ export async function createApp(): Promise<Express> {
       return;
     }
 
-    const { pageCount, processingTier, deliveryMode, includePriorityScan } = req.body as {
-      pageCount?: unknown;
-      processingTier?: unknown;
-      deliveryMode?: unknown;
-      includePriorityScan?: unknown;
-    };
+    const creds = getRazorpayCredentials();
+    if (!creds) {
+      res.status(503).json({
+        code: 'RAZORPAY_NOT_CONFIGURED',
+        error:
+          'Razorpay payment gateway is not configured yet. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in your server environment secrets.',
+      });
+      return;
+    }
+
+    const { pageCount, processingTier, deliveryMode, includePriorityScan, caseNumber } =
+      req.body as {
+        pageCount?: unknown;
+        processingTier?: unknown;
+        deliveryMode?: unknown;
+        includePriorityScan?: unknown;
+        caseNumber?: unknown;
+      };
 
     const parsedPages = Number(pageCount);
     if (!Number.isInteger(parsedPages) || parsedPages < 1 || parsedPages > 500) {
@@ -299,32 +338,78 @@ export async function createApp(): Promise<Express> {
       Boolean(includePriorityScan),
     );
 
-    const orderId = `ORD-AHC-${Date.now().toString(36).toUpperCase()}-${crypto
-      .randomBytes(3)
-      .toString('hex')
-      .toUpperCase()}`;
+    const amountPaise = Math.round(breakdown.totalAmount * 100);
+    const receipt = `ahc_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}`.slice(
+      0,
+      40,
+    );
+    const safeCaseRef =
+      typeof caseNumber === 'string' ? caseNumber.trim().slice(0, 80) : 'Certified Copy';
 
-    const orderRecord: PendingPaymentOrder = {
-      orderId,
-      ownerId: user.localId,
-      amountInr: breakdown.totalAmount,
-      pageCount: breakdown.pageCount,
-      processingTier: breakdown.processingTier,
-      deliveryMode: breakdown.deliveryMode,
-      createdAtMs: Date.now(),
-    };
-    pendingOrders.set(orderId, orderRecord);
-    const orderToken = signOrderToken(orderRecord);
+    try {
+      const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
+        method: 'POST',
+        headers: {
+          Authorization: razorpayBasicAuthHeader(creds.keyId, creds.keySecret),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          amount: amountPaise,
+          currency: 'INR',
+          receipt,
+          notes: {
+            ownerId: user.localId,
+            caseNumber: safeCaseRef,
+            pageCount: String(breakdown.pageCount),
+            processingTier: breakdown.processingTier,
+            deliveryMode: breakdown.deliveryMode,
+          },
+        }),
+      });
 
-    res.json({
-      orderId,
-      orderToken,
-      currency: 'INR',
-      breakdown,
-    });
+      const rzpData = (await rzpRes.json()) as {
+        id?: string;
+        amount?: number;
+        currency?: string;
+        error?: { description?: string; code?: string };
+      };
+
+      if (!rzpRes.ok || !rzpData.id) {
+        res.status(502).json({
+          error: rzpData.error?.description || 'Unable to create Razorpay order. Please try again.',
+        });
+        return;
+      }
+
+      const orderRecord: PendingPaymentOrder = {
+        orderId: rzpData.id,
+        ownerId: user.localId,
+        amountInr: breakdown.totalAmount,
+        pageCount: breakdown.pageCount,
+        processingTier: breakdown.processingTier,
+        deliveryMode: breakdown.deliveryMode,
+        createdAtMs: Date.now(),
+      };
+      pendingOrders.set(rzpData.id, orderRecord);
+      const orderToken = signOrderToken(orderRecord);
+
+      res.json({
+        provider: 'razorpay',
+        keyId: creds.keyId,
+        orderId: rzpData.id,
+        amountPaise,
+        currency: 'INR',
+        orderToken,
+        breakdown,
+      });
+    } catch {
+      res.status(502).json({
+        error: 'Unable to reach Razorpay order service. Please retry in a moment.',
+      });
+    }
   });
 
-  // 2. Online Payment Gateway — Verify Payment & Issue Cryptographic Receipt
+  // 2. Razorpay Payment Gateway — Verify Signature & Payment Capture
   app.post('/api/payments/verify', async (req: Request, res: Response) => {
     const user = await verifyFirebaseIdToken(req);
     if (!user) {
@@ -332,22 +417,58 @@ export async function createApp(): Promise<Express> {
       return;
     }
 
-    const { orderId, orderToken, paymentMethod, instrumentRef } = req.body as {
-      orderId?: unknown;
-      orderToken?: unknown;
-      paymentMethod?: unknown;
-      instrumentRef?: unknown;
-    };
-
-    if (typeof orderId !== 'string') {
-      res.status(400).json({ error: 'Order ID is required.' });
+    const creds = getRazorpayCredentials();
+    if (!creds) {
+      res.status(503).json({
+        code: 'RAZORPAY_NOT_CONFIGURED',
+        error: 'Razorpay payment gateway is not configured on the server.',
+      });
       return;
     }
+
+    const {
+      orderId,
+      orderToken,
+      razorpay_order_id,
+      razorpay_payment_id,
+      razorpay_signature,
+    } = req.body as {
+      orderId?: unknown;
+      orderToken?: unknown;
+      razorpay_order_id?: unknown;
+      razorpay_payment_id?: unknown;
+      razorpay_signature?: unknown;
+    };
+
+    const rzpOrderId =
+      typeof razorpay_order_id === 'string'
+        ? razorpay_order_id.trim()
+        : typeof orderId === 'string'
+          ? orderId.trim()
+          : '';
+    const rzpPaymentId =
+      typeof razorpay_payment_id === 'string' ? razorpay_payment_id.trim() : '';
+    const rzpSignature =
+      typeof razorpay_signature === 'string' ? razorpay_signature.trim().toLowerCase() : '';
+
+    if (!/^order_[A-Za-z0-9]{6,40}$/.test(rzpOrderId)) {
+      res.status(400).json({ error: 'Invalid Razorpay order ID.' });
+      return;
+    }
+    if (!/^pay_[A-Za-z0-9]{6,40}$/.test(rzpPaymentId)) {
+      res.status(400).json({ error: 'Invalid Razorpay payment ID.' });
+      return;
+    }
+    if (!/^[a-f0-9]{64}$/.test(rzpSignature)) {
+      res.status(400).json({ error: 'Invalid Razorpay payment signature.' });
+      return;
+    }
+
     const order =
-      pendingOrders.get(orderId) ??
+      pendingOrders.get(rzpOrderId) ??
       (() => {
         const verified = verifyOrderToken(orderToken);
-        return verified && verified.orderId === orderId ? verified : null;
+        return verified && verified.orderId === rzpOrderId ? verified : null;
       })();
 
     if (!order) {
@@ -359,33 +480,97 @@ export async function createApp(): Promise<Express> {
       return;
     }
 
-    if (paymentMethod !== 'upi' && paymentMethod !== 'card' && paymentMethod !== 'netbanking') {
-      res.status(400).json({ error: 'Unsupported payment method.' });
+    const expectedSignature = crypto
+      .createHmac('sha256', creds.keySecret)
+      .update(`${rzpOrderId}|${rzpPaymentId}`)
+      .digest('hex')
+      .toLowerCase();
+
+    if (
+      rzpSignature.length !== expectedSignature.length ||
+      !crypto.timingSafeEqual(
+        Buffer.from(rzpSignature, 'utf8'),
+        Buffer.from(expectedSignature, 'utf8'),
+      )
+    ) {
+      res.status(400).json({ error: 'Razorpay signature verification failed.' });
       return;
     }
 
-    if (typeof instrumentRef !== 'string' || instrumentRef.trim().length < 3 || instrumentRef.length > 80) {
-      res.status(400).json({ error: 'Valid payment reference is required.' });
-      return;
+    try {
+      const paymentRes = await fetch(
+        `https://api.razorpay.com/v1/payments/${encodeURIComponent(rzpPaymentId)}`,
+        {
+          headers: {
+            Authorization: razorpayBasicAuthHeader(creds.keyId, creds.keySecret),
+          },
+        },
+      );
+      const paymentData = (await paymentRes.json()) as {
+        id?: string;
+        order_id?: string;
+        amount?: number;
+        currency?: string;
+        status?: string;
+        method?: string;
+        error?: { description?: string };
+      };
+
+      const expectedPaise = Math.round(order.amountInr * 100);
+      if (
+        !paymentRes.ok ||
+        paymentData.id !== rzpPaymentId ||
+        paymentData.order_id !== rzpOrderId ||
+        paymentData.amount !== expectedPaise ||
+        paymentData.currency !== 'INR'
+      ) {
+        res.status(400).json({
+          error:
+            paymentData.error?.description ||
+            'Razorpay payment details did not match the order total.',
+        });
+        return;
+      }
+
+      if (paymentData.status === 'authorized') {
+        const captureRes = await fetch(
+          `https://api.razorpay.com/v1/payments/${encodeURIComponent(rzpPaymentId)}/capture`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: razorpayBasicAuthHeader(creds.keyId, creds.keySecret),
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ amount: expectedPaise, currency: 'INR' }),
+          },
+        );
+        if (!captureRes.ok) {
+          res.status(402).json({ error: 'Authorized payment could not be captured by Razorpay.' });
+          return;
+        }
+      } else if (paymentData.status !== 'captured') {
+        res.status(402).json({
+          error: `Payment is in "${paymentData.status || 'unknown'}" state and was not completed.`,
+        });
+        return;
+      }
+
+      pendingOrders.delete(rzpOrderId);
+
+      res.json({
+        verified: true,
+        orderId: rzpOrderId,
+        paymentId: rzpPaymentId,
+        paymentMethod: normalizePaymentMethod(paymentData.method),
+        amountInr: order.amountInr,
+        paymentSignature: rzpSignature,
+        verifiedAt: new Date().toISOString(),
+      });
+    } catch {
+      res.status(502).json({
+        error: 'Unable to confirm payment status with Razorpay. Please contact the chamber if debited.',
+      });
     }
-
-    const paymentId = `PAY-AHC-${crypto.randomBytes(5).toString('hex').toUpperCase()}`;
-    const signature = crypto
-      .createHmac('sha256', PAYMENT_HMAC_SECRET)
-      .update(`${orderId}|${paymentId}|${user.localId}|${order.amountInr}`)
-      .digest('hex');
-
-    pendingOrders.delete(orderId);
-
-    res.json({
-      verified: true,
-      orderId,
-      paymentId,
-      paymentMethod: paymentMethod as PaymentMethod,
-      amountInr: order.amountInr,
-      paymentSignature: signature,
-      verifiedAt: new Date().toISOString(),
-    });
   });
 
   // 3. Secure Case Evidence Document Upload

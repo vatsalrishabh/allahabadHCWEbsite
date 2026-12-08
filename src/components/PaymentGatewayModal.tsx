@@ -1,7 +1,17 @@
 import { useEffect, useState } from 'react';
-import { CreditCard, Landmark, Lock, ShieldCheck, Smartphone, X, CheckCircle2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  CreditCard,
+  Landmark,
+  Lock,
+  ShieldCheck,
+  Smartphone,
+  X,
+} from 'lucide-react';
 import { auth } from '../firebase';
 import { formatInr, type FeeBreakdown, type PaymentMethod } from '../lib/pricing';
+import { loadRazorpayCheckoutScript } from '../lib/razorpay';
 
 export interface VerifiedPaymentResult {
   orderId: string;
@@ -17,6 +27,8 @@ interface PaymentGatewayModalProps {
   breakdown: FeeBreakdown;
   caseNumber: string;
   applicantName: string;
+  applicantEmail?: string;
+  applicantPhone?: string;
   onPaymentSuccess: (result: VerifiedPaymentResult) => Promise<void>;
 }
 
@@ -26,19 +38,19 @@ export function PaymentGatewayModal({
   breakdown,
   caseNumber,
   applicantName,
+  applicantEmail,
+  applicantPhone,
   onPaymentSuccess,
 }: PaymentGatewayModalProps) {
+  const [keyId, setKeyId] = useState<string>('');
   const [orderId, setOrderId] = useState<string>('');
   const [orderToken, setOrderToken] = useState<string>('');
+  const [amountPaise, setAmountPaise] = useState<number>(Math.round(breakdown.totalAmount * 100));
   const [serverBreakdown, setServerBreakdown] = useState<FeeBreakdown>(breakdown);
-  const [method, setMethod] = useState<PaymentMethod>('upi');
-  const [upiId, setUpiId] = useState('');
-  const [cardNumber, setCardNumber] = useState('');
-  const [cardExpiry, setCardExpiry] = useState('');
-  const [cardCvv, setCardCvv] = useState('');
-  const [bankName, setBankName] = useState('State Bank of India');
   const [loadingOrder, setLoadingOrder] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [notConfigured, setNotConfigured] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -47,6 +59,11 @@ export function PaymentGatewayModal({
 
     async function initOrder() {
       setError(null);
+      setNotConfigured(false);
+      setStatusMessage(null);
+      setOrderId('');
+      setOrderToken('');
+      setKeyId('');
       setLoadingOrder(true);
       try {
         const user = auth.currentUser;
@@ -65,25 +82,41 @@ export function PaymentGatewayModal({
             processingTier: breakdown.processingTier,
             deliveryMode: breakdown.deliveryMode,
             includePriorityScan: breakdown.includePriorityScan,
+            caseNumber,
           }),
         });
         const data = (await res.json()) as {
+          keyId?: string;
           orderId?: string;
           orderToken?: string;
+          amountPaise?: number;
           breakdown?: FeeBreakdown;
+          code?: string;
           error?: string;
         };
-        if (!res.ok || !data.orderId || !data.breakdown) {
-          throw new Error(data.error || 'Unable to create payment order.');
+        if (data.code === 'RAZORPAY_NOT_CONFIGURED') {
+          if (active) {
+            setNotConfigured(true);
+            setError(
+              data.error ||
+                'Razorpay keys are not configured yet on the server.',
+            );
+          }
+          return;
+        }
+        if (!res.ok || !data.orderId || !data.keyId || !data.breakdown) {
+          throw new Error(data.error || 'Unable to create Razorpay order.');
         }
         if (active) {
+          setKeyId(data.keyId);
           setOrderId(data.orderId);
           setOrderToken(data.orderToken || '');
+          setAmountPaise(data.amountPaise ?? Math.round(data.breakdown.totalAmount * 100));
           setServerBreakdown(data.breakdown);
         }
       } catch (err) {
         if (active) {
-          setError(err instanceof Error ? err.message : 'Unable to initialize checkout.');
+          setError(err instanceof Error ? err.message : 'Unable to initialize Razorpay checkout.');
         }
       } finally {
         if (active) {
@@ -92,12 +125,13 @@ export function PaymentGatewayModal({
       }
     }
 
-    initOrder();
+    void initOrder();
     return () => {
       active = false;
     };
   }, [
     isOpen,
+    caseNumber,
     breakdown.pageCount,
     breakdown.processingTier,
     breakdown.deliveryMode,
@@ -106,87 +140,121 @@ export function PaymentGatewayModal({
 
   if (!isOpen) return null;
 
-  async function handleConfirmPayment(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleOpenRazorpayCheckout() {
+    if (!orderId || !keyId) return;
     setError(null);
-
-    let instrumentRef = '';
-    if (method === 'upi') {
-      const trimmedUpi = upiId.trim();
-      if (!/^[a-zA-Z0-9._\-]{2,}@[a-zA-Z]{2,}$/.test(trimmedUpi)) {
-        setError('Enter a valid UPI ID (for example: name@okaxis or mobile@ybl).');
-        return;
-      }
-      instrumentRef = trimmedUpi;
-    } else if (method === 'card') {
-      const digits = cardNumber.replace(/\s+/g, '');
-      if (digits.length < 12 || digits.length > 19 || !/^\d+$/.test(digits)) {
-        setError('Enter a valid 12–19 digit debit or credit card number.');
-        return;
-      }
-      if (!/^\d{2}\/\d{2}$/.test(cardExpiry.trim())) {
-        setError('Enter card expiry in MM/YY format.');
-        return;
-      }
-      if (!/^\d{3,4}$/.test(cardCvv.trim())) {
-        setError('Enter a valid 3 or 4 digit security code.');
-        return;
-      }
-      instrumentRef = `CARD-XXXX-${digits.slice(-4)}`;
-    } else {
-      instrumentRef = `NB-${bankName.toUpperCase().replace(/\s+/g, '-')}`;
-    }
-
     setSubmitting(true);
+    setStatusMessage('Loading Razorpay secure checkout...');
+
     try {
-      const user = auth.currentUser;
-      if (!user) {
-        throw new Error('Authentication session expired. Please sign in again.');
-      }
-      const token = await user.getIdToken();
-      const verifyRes = await fetch('/api/payments/verify', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          orderId,
-          orderToken,
-          paymentMethod: method,
-          instrumentRef,
-        }),
-      });
-      const verifyData = (await verifyRes.json()) as {
-        verified?: boolean;
-        orderId?: string;
-        paymentId?: string;
-        paymentMethod?: PaymentMethod;
-        paymentSignature?: string;
-        amountInr?: number;
-        error?: string;
-      };
-      if (
-        !verifyRes.ok ||
-        !verifyData.verified ||
-        !verifyData.paymentId ||
-        !verifyData.paymentSignature ||
-        !verifyData.orderId
-      ) {
-        throw new Error(verifyData.error || 'Payment verification failed.');
+      await loadRazorpayCheckoutScript();
+      if (!window.Razorpay) {
+        throw new Error('Razorpay Checkout SDK could not be initialized.');
       }
 
-      await onPaymentSuccess({
-        orderId: verifyData.orderId,
-        paymentId: verifyData.paymentId,
-        paymentMethod: verifyData.paymentMethod || method,
-        paymentSignature: verifyData.paymentSignature,
-        amountInr: verifyData.amountInr ?? serverBreakdown.totalAmount,
+      setStatusMessage('Complete your payment inside the Razorpay window...');
+
+      const razorpay = new window.Razorpay({
+        key: keyId,
+        amount: amountPaise,
+        currency: 'INR',
+        name: 'Advocate D. C. Dwivedi',
+        description: `High Court Certified Copy (${serverBreakdown.pageCount} pages · ${caseNumber})`,
+        order_id: orderId,
+        prefill: {
+          name: applicantName,
+          email: applicantEmail || auth.currentUser?.email || '',
+          contact: applicantPhone || '',
+        },
+        notes: {
+          case_number: caseNumber.slice(0, 60),
+          processing_tier: serverBreakdown.processingTier,
+          delivery_mode: serverBreakdown.deliveryMode,
+        },
+        theme: {
+          color: '#0F172A',
+        },
+        modal: {
+          ondismiss: () => {
+            setSubmitting(false);
+            setStatusMessage(null);
+          },
+        },
+        handler: async (response) => {
+          try {
+            setStatusMessage('Verifying Razorpay signature & issuing tracking ID...');
+            const user = auth.currentUser;
+            if (!user) {
+              throw new Error('Authentication session expired. Please sign in again.');
+            }
+            const token = await user.getIdToken();
+            const verifyRes = await fetch('/api/payments/verify', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify({
+                orderId,
+                orderToken,
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+              }),
+            });
+            const verifyData = (await verifyRes.json()) as {
+              verified?: boolean;
+              orderId?: string;
+              paymentId?: string;
+              paymentMethod?: PaymentMethod;
+              paymentSignature?: string;
+              amountInr?: number;
+              error?: string;
+            };
+            if (
+              !verifyRes.ok ||
+              !verifyData.verified ||
+              !verifyData.paymentId ||
+              !verifyData.paymentSignature ||
+              !verifyData.orderId
+            ) {
+              throw new Error(verifyData.error || 'Razorpay payment verification failed.');
+            }
+
+            await onPaymentSuccess({
+              orderId: verifyData.orderId,
+              paymentId: verifyData.paymentId,
+              paymentMethod: verifyData.paymentMethod || 'upi',
+              paymentSignature: verifyData.paymentSignature,
+              amountInr: verifyData.amountInr ?? serverBreakdown.totalAmount,
+            });
+          } catch (verifyErr) {
+            setError(
+              verifyErr instanceof Error
+                ? verifyErr.message
+                : 'Payment verification failed. Contact chamber if debited.',
+            );
+          } finally {
+            setSubmitting(false);
+            setStatusMessage(null);
+          }
+        },
       });
+
+      razorpay.on('payment.failed', (failure) => {
+        setSubmitting(false);
+        setStatusMessage(null);
+        setError(
+          failure.error?.description ||
+            'Razorpay payment was declined or cancelled. You may retry.',
+        );
+      });
+
+      razorpay.open();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Payment could not be completed.');
-    } finally {
       setSubmitting(false);
+      setStatusMessage(null);
+      setError(err instanceof Error ? err.message : 'Unable to launch Razorpay checkout.');
     }
   }
 
@@ -203,7 +271,7 @@ export function PaymentGatewayModal({
             <ShieldCheck className="w-5 h-5 text-[#D4AF6A]" />
             <div>
               <h3 id="gateway-title" className="font-serif text-xl font-semibold tracking-tight">
-                Chamber Online Fee Gateway
+                Razorpay Chamber Fee Checkout
               </h3>
               <p className="text-xs text-slate-300">
                 Advocate D. C. Dwivedi · High Court Allahabad
@@ -227,7 +295,8 @@ export function PaymentGatewayModal({
               {applicantName} · {caseNumber}
             </div>
             <div className="text-xs font-mono tabular-nums text-slate-500 mt-0.5">
-              Order: {orderId || 'Initializing...'} · {serverBreakdown.pageCount} pages
+              Order: {loadingOrder ? 'Creating Razorpay order...' : orderId || 'Unavailable'} ·{' '}
+              {serverBreakdown.pageCount} pages
             </div>
           </div>
           <div className="text-right">
@@ -238,130 +307,53 @@ export function PaymentGatewayModal({
           </div>
         </div>
 
-        <form onSubmit={handleConfirmPayment} className="p-6 space-y-5">
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => setMethod('upi')}
-              className={`flex items-center justify-center gap-2 py-2.5 px-3 text-xs font-medium border transition-colors cursor-pointer whitespace-nowrap ${
-                method === 'upi'
-                  ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                  : 'bg-white text-[#0F172A] border-slate-300 hover:bg-slate-100'
-              }`}
-            >
-              <Smartphone className="w-4 h-4 shrink-0" />
-              UPI / BHIM
-            </button>
-            <button
-              type="button"
-              onClick={() => setMethod('card')}
-              className={`flex items-center justify-center gap-2 py-2.5 px-3 text-xs font-medium border transition-colors cursor-pointer whitespace-nowrap ${
-                method === 'card'
-                  ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                  : 'bg-white text-[#0F172A] border-slate-300 hover:bg-slate-100'
-              }`}
-            >
-              <CreditCard className="w-4 h-4 shrink-0" />
-              Card
-            </button>
-            <button
-              type="button"
-              onClick={() => setMethod('netbanking')}
-              className={`flex items-center justify-center gap-2 py-2.5 px-3 text-xs font-medium border transition-colors cursor-pointer whitespace-nowrap ${
-                method === 'netbanking'
-                  ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                  : 'bg-white text-[#0F172A] border-slate-300 hover:bg-slate-100'
-              }`}
-            >
-              <Landmark className="w-4 h-4 shrink-0" />
-              NetBanking
-            </button>
-          </div>
-
-          {method === 'upi' && (
-            <div className="bg-white border border-slate-200 p-4 space-y-3">
-              <label className="block text-xs font-medium text-slate-700">
-                Enter UPI ID (Google Pay, PhonePe, Paytm, BHIM)
-                <input
-                  type="text"
-                  value={upiId}
-                  onChange={(e) => setUpiId(e.target.value)}
-                  placeholder="applicant@okaxis"
-                  className="mt-1.5 w-full px-3.5 py-2.5 text-sm font-mono bg-[#F7F8FA] border border-slate-300 focus:outline-none focus:border-[#0F172A]"
-                />
-              </label>
-              <p className="text-xs text-slate-500">
-                A cryptographic payment signature will be issued immediately upon verification.
-              </p>
+        <div className="p-6 space-y-5">
+          <div className="bg-white border border-slate-200 p-4 space-y-3">
+            <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Accepted via Razorpay Standard Checkout
             </div>
-          )}
-
-          {method === 'card' && (
-            <div className="bg-white border border-slate-200 p-4 space-y-3">
-              <label className="block text-xs font-medium text-slate-700">
-                Card Number
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={cardNumber}
-                  onChange={(e) => setCardNumber(e.target.value)}
-                  placeholder="4532 0192 8473 1104"
-                  maxLength={23}
-                  className="mt-1.5 w-full px-3.5 py-2.5 text-sm font-mono tabular-nums bg-[#F7F8FA] border border-slate-300 focus:outline-none focus:border-[#0F172A]"
-                />
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="block text-xs font-medium text-slate-700">
-                  Expiry (MM/YY)
-                  <input
-                    type="text"
-                    value={cardExpiry}
-                    onChange={(e) => setCardExpiry(e.target.value)}
-                    placeholder="08/29"
-                    maxLength={5}
-                    className="mt-1.5 w-full px-3.5 py-2.5 text-sm font-mono tabular-nums bg-[#F7F8FA] border border-slate-300 focus:outline-none focus:border-[#0F172A]"
-                  />
-                </label>
-                <label className="block text-xs font-medium text-slate-700">
-                  CVV / CVC
-                  <input
-                    type="password"
-                    inputMode="numeric"
-                    value={cardCvv}
-                    onChange={(e) => setCardCvv(e.target.value)}
-                    placeholder="123"
-                    maxLength={4}
-                    className="mt-1.5 w-full px-3.5 py-2.5 text-sm font-mono tabular-nums bg-[#F7F8FA] border border-slate-300 focus:outline-none focus:border-[#0F172A]"
-                  />
-                </label>
+            <div className="grid grid-cols-3 gap-2 text-xs text-[#0F172A]">
+              <div className="flex items-center gap-2 p-2.5 bg-[#F7F8FA] border border-slate-200">
+                <Smartphone className="w-4 h-4 text-[#B08639] shrink-0" />
+                <span>UPI / QR / GPay</span>
+              </div>
+              <div className="flex items-center gap-2 p-2.5 bg-[#F7F8FA] border border-slate-200">
+                <CreditCard className="w-4 h-4 text-[#B08639] shrink-0" />
+                <span>Debit / Credit Card</span>
+              </div>
+              <div className="flex items-center gap-2 p-2.5 bg-[#F7F8FA] border border-slate-200">
+                <Landmark className="w-4 h-4 text-[#B08639] shrink-0" />
+                <span>NetBanking</span>
               </div>
             </div>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Your order amount is locked server-side and verified via Razorpay HMAC-SHA256
+              signature before generating your live High Court tracking reference.
+            </p>
+          </div>
+
+          {statusMessage && (
+            <div className="p-3 bg-[#0F172A]/5 border border-[#0F172A]/20 text-xs text-[#0F172A]">
+              {statusMessage}
+            </div>
           )}
 
-          {method === 'netbanking' && (
-            <div className="bg-white border border-slate-200 p-4 space-y-3">
-              <label className="block text-xs font-medium text-slate-700">
-                Select Issuing Bank
-                <select
-                  value={bankName}
-                  onChange={(e) => setBankName(e.target.value)}
-                  className="mt-1.5 w-full px-3.5 py-2.5 text-sm bg-[#F7F8FA] border border-slate-300 focus:outline-none focus:border-[#0F172A]"
-                >
-                  <option value="State Bank of India">State Bank of India</option>
-                  <option value="HDFC Bank">HDFC Bank</option>
-                  <option value="ICICI Bank">ICICI Bank</option>
-                  <option value="Punjab National Bank">Punjab National Bank</option>
-                  <option value="Bank of Baroda">Bank of Baroda</option>
-                  <option value="Axis Bank">Axis Bank</option>
-                </select>
-              </label>
-              <p className="text-xs text-slate-500">
-                Authorizes direct NEFT/IMPS chamber fee settlement with instant receipt generation.
+          {notConfigured && (
+            <div className="p-4 bg-amber-50 border border-amber-300 text-xs text-amber-950 space-y-1.5">
+              <div className="flex items-center gap-2 font-semibold">
+                <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
+                <span>Razorpay API Keys Required</span>
+              </div>
+              <p className="leading-relaxed">
+                Set <code className="font-mono bg-amber-100 px-1">RAZORPAY_KEY_ID</code> and{' '}
+                <code className="font-mono bg-amber-100 px-1">RAZORPAY_KEY_SECRET</code> in your
+                environment secrets (AI Studio Secrets / Vercel Environment Variables) to enable live
+                Razorpay checkout.
               </p>
             </div>
           )}
 
-          {error && (
+          {error && !notConfigured && (
             <div className="p-3 bg-[#991B1B]/10 border border-[#991B1B]/30 text-xs text-[#991B1B]">
               {error}
             </div>
@@ -370,7 +362,7 @@ export function PaymentGatewayModal({
           <div className="flex items-center justify-between pt-2 border-t border-slate-200">
             <div className="flex items-center gap-1.5 text-xs text-slate-500">
               <Lock className="w-3.5 h-3.5" />
-              <span>HMAC-SHA256 Verified</span>
+              <span>Secured by Razorpay</span>
             </div>
             <div className="flex items-center gap-3">
               <button
@@ -382,18 +374,19 @@ export function PaymentGatewayModal({
                 Cancel
               </button>
               <button
-                type="submit"
-                disabled={loadingOrder || submitting || !orderId}
+                type="button"
+                onClick={() => void handleOpenRazorpayCheckout()}
+                disabled={loadingOrder || submitting || !orderId || !keyId || notConfigured}
                 className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#B08639] text-white text-sm font-medium hover:bg-[#96702D] disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 {submitting
-                  ? 'Verifying Payment...'
-                  : `Pay ${formatInr(serverBreakdown.totalAmount)}`}
+                  ? 'Processing Razorpay...'
+                  : `Pay ${formatInr(serverBreakdown.totalAmount)} via Razorpay`}
               </button>
             </div>
           </div>
-        </form>
+        </div>
       </div>
     </div>
   );
