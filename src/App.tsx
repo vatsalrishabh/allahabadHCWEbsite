@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { collection, doc, getDoc, limit, onSnapshot, query } from 'firebase/firestore';
 import { AnimatePresence, motion } from 'motion/react';
@@ -30,6 +30,7 @@ import { EvidenceVaultSection } from './components/EvidenceVaultSection';
 import { PracticeAndCounselSection } from './components/PracticeAndCounselSection';
 import { ChamberLocationPage } from './components/ChamberLocationPage';
 import { LegalWorkspacePage } from './components/LegalWorkspacePage';
+import { RoleSignInModal, type RoleSignInRequest } from './components/RoleSignInModal';
 import { ADVOCATE_PROFILE, CHAMBER_ADDRESSES } from './lib/chamberConfig';
 import {
   getOfficialWhatsAppHref,
@@ -75,9 +76,18 @@ function AdvocatePortalApp() {
     deliveryMode: DeliveryMode;
   } | null>(null);
 
+  const [roleModalOpen, setRoleModalOpen] = useState(false);
+  const [roleModalSubmitting, setRoleModalSubmitting] = useState(false);
+  const [roleModalError, setRoleModalError] = useState<string | null>(null);
+  const [sessionPreferredRole, setSessionPreferredRole] = useState<ChamberRole | null>(null);
+  const pendingSignInResolverRef = useRef<((user: User | null) => void) | null>(null);
+
   useEffect(() => {
     const unsubAuth = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
+      if (!currentUser) {
+        setSessionPreferredRole(null);
+      }
       setAuthReady(true);
     });
     const unsubToken = subscribeWorkspaceToken((token) => {
@@ -93,7 +103,7 @@ function AdvocatePortalApp() {
     };
   }, []);
 
-  // Resolve 3-tier RBAC Role (Advocate Admin > Authorized Stenographer > Client)
+  // Resolve 3-tier RBAC Role (Only vatsalrishabh00@gmail.com can ever be Advocate Admin)
   useEffect(() => {
     let cancelled = false;
     async function resolveChamberRole() {
@@ -102,7 +112,13 @@ function AdvocatePortalApp() {
         return;
       }
       if (user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
-        if (!cancelled) setRole('advocate_admin');
+        if (!cancelled) {
+          setRole(sessionPreferredRole === 'client' ? 'client' : 'advocate_admin');
+        }
+        return;
+      }
+      if (sessionPreferredRole === 'client') {
+        if (!cancelled) setRole('client');
         return;
       }
       try {
@@ -124,7 +140,7 @@ function AdvocatePortalApp() {
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user, sessionPreferredRole]);
 
   // Live Pending Work Notifications counter for Advocate Admin & Stenographers
   useEffect(() => {
@@ -147,20 +163,91 @@ function AdvocatePortalApp() {
     return unsub;
   }, [role]);
 
-  async function handleGoogleSignIn(): Promise<User | null> {
+  function handleGoogleSignIn(): Promise<User | null> {
     setAuthError(null);
+    setRoleModalError(null);
+    setRoleModalOpen(true);
+
+    if (pendingSignInResolverRef.current) {
+      pendingSignInResolverRef.current(null);
+      pendingSignInResolverRef.current = null;
+    }
+
+    return new Promise<User | null>((resolve) => {
+      pendingSignInResolverRef.current = resolve;
+    });
+  }
+
+  function handleCancelRoleModal() {
+    setRoleModalOpen(false);
+    setRoleModalSubmitting(false);
+    setRoleModalError(null);
+    if (pendingSignInResolverRef.current) {
+      pendingSignInResolverRef.current(null);
+      pendingSignInResolverRef.current = null;
+    }
+  }
+
+  async function handleConfirmRoleSignIn(req: RoleSignInRequest) {
+    setRoleModalError(null);
+    setAuthError(null);
+    setRoleModalSubmitting(true);
+
     try {
-      const res = await signInWithGoogleWorkspace(true);
-      return res.user;
+      const res = await signInWithGoogleWorkspace(req.includeWorkspaceScopes, req.loginHint);
+      const signedInUser = res.user;
+      const signedInEmail = (signedInUser.email || '').trim().toLowerCase();
+
+      if (!signedInEmail || !signedInUser.emailVerified) {
+        await signOutChamberSession();
+        setRoleModalError('A verified Google email address is required to sign in.');
+        return;
+      }
+
+      if (req.selectedRole === 'advocate_admin') {
+        if (signedInEmail !== ADMIN_EMAIL.toLowerCase()) {
+          await signOutChamberSession();
+          setRoleModalError(
+            `Admin access is strictly restricted to ${ADMIN_EMAIL}. Signed out "${signedInEmail}"—choose Client Access or Stenographer instead.`,
+          );
+          return;
+        }
+        setSessionPreferredRole('advocate_admin');
+      } else if (req.selectedRole === 'stenographer') {
+        if (signedInEmail !== ADMIN_EMAIL.toLowerCase()) {
+          const staffRef = doc(db, 'chamber_staff', emailToStaffId(signedInEmail));
+          const staffSnap = await getDoc(staffRef);
+          const data = staffSnap.data() as { active?: boolean; role?: string } | undefined;
+          if (!staffSnap.exists() || data?.active !== true || data?.role !== 'stenographer') {
+            await signOutChamberSession();
+            setRoleModalError(
+              `"${signedInEmail}" is not authorized in the active Chamber Stenographer roster. Ask Advocate Admin (${ADMIN_EMAIL}) to register it, or sign in under Client Access.`,
+            );
+            return;
+          }
+        }
+        setSessionPreferredRole('stenographer');
+      } else {
+        setSessionPreferredRole('client');
+      }
+
+      setRoleModalOpen(false);
+      if (pendingSignInResolverRef.current) {
+        pendingSignInResolverRef.current(signedInUser);
+        pendingSignInResolverRef.current = null;
+      }
     } catch (err) {
-      setAuthError(
-        err instanceof Error ? err.message : 'Google Sign-In was cancelled or blocked.',
-      );
-      return null;
+      const msg =
+        err instanceof Error ? err.message : 'Google Sign-In was cancelled or blocked.';
+      setRoleModalError(msg);
+      setAuthError(msg);
+    } finally {
+      setRoleModalSubmitting(false);
     }
   }
 
   async function handleSignOut() {
+    setSessionPreferredRole(null);
     await signOutChamberSession();
   }
 
@@ -543,6 +630,14 @@ function AdvocatePortalApp() {
           <span>WhatsApp</span>
         </a>
       </div>
+
+      <RoleSignInModal
+        isOpen={roleModalOpen}
+        submitting={roleModalSubmitting}
+        error={roleModalError}
+        onCancel={handleCancelRoleModal}
+        onConfirm={(req) => void handleConfirmRoleSignIn(req)}
+      />
     </div>
   );
 }

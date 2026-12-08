@@ -672,7 +672,7 @@ export async function createApp(): Promise<Express> {
     };
 
     const isOwner = meta.ownerUid === user.localId;
-    const isAdmin = user.email === ADMIN_EMAIL && user.emailVerified;
+    const isAdmin = user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase() && user.emailVerified;
     const isSteno = !isOwner && !isAdmin ? await verifyStenographerAccess(user) : false;
     if (!isOwner && !isAdmin && !isSteno) {
       res.status(403).json({ error: 'Access denied to this evidence file.' });

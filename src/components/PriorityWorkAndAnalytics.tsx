@@ -796,6 +796,65 @@ export function PriorityWorkAndAnalytics({
         )}
       </div>
 
+      {/* Verified Razorpay Copy Transactions */}
+      <div className="bg-white border border-slate-200 p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+          <div>
+            <h3 className="font-serif text-xl font-semibold text-[#0F172A]">
+              Razorpay Certified Copy Transactions ({copies.length})
+            </h3>
+            <p className="text-xs text-slate-500">
+              Live verified online payments received for High Court certified copy orders.
+            </p>
+          </div>
+          <span className="font-mono text-sm font-semibold tabular-nums text-[#0F172A]">
+            Total: {formatInr(earningsMetrics.copyRevenue)}
+          </span>
+        </div>
+
+        {copies.length === 0 ? (
+          <p className="text-xs text-slate-500">No certified copy transactions recorded yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-slate-200 text-slate-500 font-mono uppercase text-[11px]">
+                  <th className="py-2.5 pr-4">Payment ID</th>
+                  <th className="py-2.5 pr-4">Order ID</th>
+                  <th className="py-2.5 pr-4">Application & Case</th>
+                  <th className="py-2.5 pr-4">Applicant</th>
+                  <th className="py-2.5 pr-4">Method</th>
+                  <th className="py-2.5 text-right">Amount</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {copies.map((c) => (
+                  <tr key={c.applicationId}>
+                    <td className="py-2.5 pr-4 font-mono text-[#9A732E]">{c.paymentId}</td>
+                    <td className="py-2.5 pr-4 font-mono text-slate-600">{c.paymentOrderId}</td>
+                    <td className="py-2.5 pr-4">
+                      <span className="font-mono font-medium text-[#0F172A]">
+                        {c.applicationId}
+                      </span>{' '}
+                      · {c.caseNumber}
+                    </td>
+                    <td className="py-2.5 pr-4 text-slate-700">
+                      {c.applicantName} ({c.phone})
+                    </td>
+                    <td className="py-2.5 pr-4 font-mono uppercase text-slate-700">
+                      {c.paymentMethod}
+                    </td>
+                    <td className="py-2.5 text-right font-mono font-semibold tabular-nums text-[#0F172A]">
+                      {formatInr(c.totalAmount)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
       {/* Authorized Stenographer & Typist Roster */}
       <div className="bg-white border border-slate-200 p-6 space-y-5">
         <div className="flex items-center gap-2 border-b border-slate-200 pb-3">

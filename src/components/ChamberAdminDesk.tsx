@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   collection,
   doc,
@@ -10,15 +10,16 @@ import {
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
-import { Check, Download, Shield } from 'lucide-react';
-import { db, handleFirestoreError, OperationType } from '../firebase';
-import { formatInr } from '../lib/pricing';
+import { Check, Download, IndianRupee, Search, Shield } from 'lucide-react';
+import { ADMIN_EMAIL, db, handleFirestoreError, OperationType } from '../firebase';
+import { formatInr, type PaymentMethod } from '../lib/pricing';
 import {
   COPY_STATUS_LABELS,
   EVIDENCE_STATUS_LABELS,
   type CaseInquiryRecord,
   type CopyApplicationRecord,
   type CopyStatus,
+  type CounselFeeRecord,
   type EvidenceReviewStatus,
   type EvidenceSubmissionRecord,
   type InquiryStatus,
@@ -38,11 +39,28 @@ const COPY_STATUS_OPTIONS: CopyStatus[] = [
   'completed',
 ];
 
+function formatFirestoreDate(ts?: { toDate?: () => Date }): string {
+  if (!ts?.toDate) return '—';
+  return ts.toDate().toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 export function ChamberAdminDesk({ isAdmin }: ChamberAdminDeskProps) {
-  const [activeTab, setActiveTab] = useState<'copies' | 'evidence' | 'inquiries'>('copies');
+  const [activeTab, setActiveTab] = useState<'copies' | 'transactions' | 'evidence' | 'inquiries'>(
+    'copies',
+  );
   const [applications, setApplications] = useState<CopyApplicationRecord[]>([]);
+  const [counselFees, setCounselFees] = useState<CounselFeeRecord[]>([]);
   const [evidenceList, setEvidenceList] = useState<EvidenceSubmissionRecord[]>([]);
   const [inquiries, setInquiries] = useState<CaseInquiryRecord[]>([]);
+
+  const [txSearch, setTxSearch] = useState('');
+  const [txMethodFilter, setTxMethodFilter] = useState<'all' | PaymentMethod>('all');
 
   const [draftStatuses, setDraftStatuses] = useState<Record<string, CopyStatus>>({});
   const [draftTrackingCodes, setDraftTrackingCodes] = useState<Record<string, string>>({});
@@ -54,11 +72,19 @@ export function ChamberAdminDesk({ isAdmin }: ChamberAdminDeskProps) {
     if (!isAdmin) return;
 
     const unsubApps = onSnapshot(
-      query(collection(db, 'copy_applications'), orderBy('createdAt', 'desc'), limit(30)),
+      query(collection(db, 'copy_applications'), orderBy('createdAt', 'desc'), limit(50)),
       (snap) => {
         setApplications(snap.docs.map((d) => d.data() as CopyApplicationRecord));
       },
       (err) => handleFirestoreError(err, OperationType.LIST, 'copy_applications'),
+    );
+
+    const unsubFees = onSnapshot(
+      query(collection(db, 'counsel_fees'), orderBy('createdAt', 'desc'), limit(50)),
+      (snap) => {
+        setCounselFees(snap.docs.map((d) => d.data() as CounselFeeRecord));
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'counsel_fees'),
     );
 
     const unsubEvidence = onSnapshot(
@@ -79,10 +105,45 @@ export function ChamberAdminDesk({ isAdmin }: ChamberAdminDeskProps) {
 
     return () => {
       unsubApps();
+      unsubFees();
       unsubEvidence();
       unsubInquiries();
     };
   }, [isAdmin]);
+
+  const txStats = useMemo(() => {
+    const copyRevenue = applications.reduce((sum, a) => sum + (a.totalAmount || 0), 0);
+    const counselPaid = counselFees
+      .filter((f) => f.paymentStatus === 'paid')
+      .reduce((sum, f) => sum + (f.amountInr || 0), 0);
+    const counselPending = counselFees
+      .filter((f) => f.paymentStatus === 'pending')
+      .reduce((sum, f) => sum + (f.amountInr || 0), 0);
+    return {
+      copyRevenue,
+      counselPaid,
+      counselPending,
+      totalVerified: copyRevenue + counselPaid,
+    };
+  }, [applications, counselFees]);
+
+  const filteredTransactions = useMemo(() => {
+    const q = txSearch.trim().toLowerCase();
+    return applications.filter((a) => {
+      if (txMethodFilter !== 'all' && a.paymentMethod !== txMethodFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        a.paymentId.toLowerCase().includes(q) ||
+        a.paymentOrderId.toLowerCase().includes(q) ||
+        a.applicationId.toLowerCase().includes(q) ||
+        a.applicantName.toLowerCase().includes(q) ||
+        a.phone.toLowerCase().includes(q) ||
+        a.caseNumber.toLowerCase().includes(q)
+      );
+    });
+  }, [applications, txSearch, txMethodFilter]);
 
   if (!isAdmin) return null;
 
@@ -167,12 +228,12 @@ export function ChamberAdminDesk({ isAdmin }: ChamberAdminDeskProps) {
                 Chamber No. 4 Administrative Desk
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
-                Update certified copy registry stages in real time, verify client evidence, and schedule consultations.
+                Restricted strictly to <span className="font-mono text-[#D4AF6A]">{ADMIN_EMAIL}</span> · Registry stages, Razorpay transactions, evidence & consultations.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1 p-1 bg-slate-900 border border-slate-800">
+          <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-900 border border-slate-800">
             <button
               type="button"
               onClick={() => setActiveTab('copies')}
@@ -183,6 +244,17 @@ export function ChamberAdminDesk({ isAdmin }: ChamberAdminDeskProps) {
               }`}
             >
               Certified Copies ({applications.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('transactions')}
+              className={`px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                activeTab === 'transactions'
+                  ? 'bg-[#B08639] text-[#0F172A]'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              Transactions ({applications.length + counselFees.length})
             </button>
             <button
               type="button"
@@ -327,6 +399,197 @@ export function ChamberAdminDesk({ isAdmin }: ChamberAdminDeskProps) {
                 </div>
               ))
             )}
+          </div>
+        )}
+
+        {activeTab === 'transactions' && (
+          <div className="space-y-6">
+            {/* Transaction Summary KPIs */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-slate-900 border border-slate-800 p-4 space-y-1">
+                <div className="text-[11px] font-mono uppercase text-slate-400">
+                  Total Verified Collections
+                </div>
+                <div className="font-mono text-2xl font-semibold tabular-nums text-[#D4AF6A]">
+                  {formatInr(txStats.totalVerified)}
+                </div>
+              </div>
+              <div className="bg-slate-900 border border-slate-800 p-4 space-y-1">
+                <div className="text-[11px] font-mono uppercase text-slate-400">
+                  Razorpay Copy Fees ({applications.length})
+                </div>
+                <div className="font-mono text-2xl font-semibold tabular-nums text-white">
+                  {formatInr(txStats.copyRevenue)}
+                </div>
+              </div>
+              <div className="bg-slate-900 border border-slate-800 p-4 space-y-1">
+                <div className="text-[11px] font-mono uppercase text-slate-400">
+                  Paid Counsel Fees
+                </div>
+                <div className="font-mono text-2xl font-semibold tabular-nums text-emerald-400">
+                  {formatInr(txStats.counselPaid)}
+                </div>
+              </div>
+              <div className="bg-slate-900 border border-slate-800 p-4 space-y-1">
+                <div className="text-[11px] font-mono uppercase text-slate-400">
+                  Pending Counsel Fees
+                </div>
+                <div className="font-mono text-2xl font-semibold tabular-nums text-amber-300">
+                  {formatInr(txStats.counselPending)}
+                </div>
+              </div>
+            </div>
+
+            {/* Filters */}
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/90 border border-slate-800 p-4">
+              <div className="relative flex-1 min-w-[240px]">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={txSearch}
+                  onChange={(e) => setTxSearch(e.target.value)}
+                  placeholder="Search by Razorpay Payment ID, Order ID, Application ID, Name, Phone, or Case..."
+                  className="w-full pl-9 pr-3 py-2 text-xs bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#B08639]"
+                />
+              </div>
+              <div className="flex items-center gap-1.5">
+                {(['all', 'upi', 'card', 'netbanking'] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setTxMethodFilter(m)}
+                    className={`px-3 py-1.5 text-xs font-mono uppercase border cursor-pointer ${
+                      txMethodFilter === m
+                        ? 'bg-[#B08639] text-[#0F172A] border-[#B08639] font-semibold'
+                        : 'bg-slate-950 text-slate-300 border-slate-700 hover:text-white'
+                    }`}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Razorpay Payment Transactions Table */}
+            <div className="bg-slate-900/90 border border-slate-800 overflow-x-auto">
+              <div className="px-5 py-3.5 border-b border-slate-800 flex items-center gap-2">
+                <IndianRupee className="w-4 h-4 text-[#D4AF6A]" />
+                <h3 className="font-serif text-lg font-semibold text-white">
+                  Razorpay & Certified Copy Payment Transactions
+                </h3>
+              </div>
+              {filteredTransactions.length === 0 ? (
+                <p className="p-5 text-xs text-slate-400">
+                  No matching payment transactions found.
+                </p>
+              ) : (
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-800 bg-slate-950/60 text-slate-400 font-mono uppercase text-[11px]">
+                      <th className="py-3 px-4">Date & Time</th>
+                      <th className="py-3 px-4">Payment / Order ID</th>
+                      <th className="py-3 px-4">Application & Case</th>
+                      <th className="py-3 px-4">Applicant</th>
+                      <th className="py-3 px-4">Method</th>
+                      <th className="py-3 px-4 text-right">Amount</th>
+                      <th className="py-3 px-4">Verification</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800">
+                    {filteredTransactions.map((tx) => (
+                      <tr key={tx.applicationId} className="hover:bg-slate-800/40">
+                        <td className="py-3 px-4 text-slate-300 whitespace-nowrap">
+                          {formatFirestoreDate(tx.createdAt)}
+                        </td>
+                        <td className="py-3 px-4 font-mono">
+                          <div className="text-[#D4AF6A]">{tx.paymentId}</div>
+                          <div className="text-[11px] text-slate-400">{tx.paymentOrderId}</div>
+                        </td>
+                        <td className="py-3 px-4">
+                          <div className="font-mono text-white">{tx.applicationId}</div>
+                          <div className="text-[11px] text-slate-400">
+                            {tx.caseNumber} ({tx.pageCount}p · {tx.processingTier})
+                          </div>
+                        </td>
+                        <td className="py-3 px-4">
+                          <div className="text-white">{tx.applicantName}</div>
+                          <div className="font-mono text-[11px] text-slate-400">{tx.phone}</div>
+                        </td>
+                        <td className="py-3 px-4 font-mono uppercase text-slate-200">
+                          {tx.paymentMethod}
+                        </td>
+                        <td className="py-3 px-4 text-right font-mono font-semibold tabular-nums text-white whitespace-nowrap">
+                          {formatInr(tx.totalAmount)}
+                        </td>
+                        <td className="py-3 px-4">
+                          <span className="inline-block px-2 py-0.5 bg-emerald-950/80 border border-emerald-700/60 text-emerald-300 font-mono text-[11px] uppercase">
+                            {tx.paymentStatus}
+                          </span>
+                          <div className="font-mono text-[10px] text-slate-500 mt-0.5">
+                            sig: {tx.paymentSignature.slice(0, 12)}...
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+
+            {/* Counsel Brief Fee Ledger Summary */}
+            <div className="bg-slate-900/90 border border-slate-800 overflow-x-auto">
+              <div className="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+                <h3 className="font-serif text-lg font-semibold text-white">
+                  Counsel Brief Fee Transactions ({counselFees.length})
+                </h3>
+                <span className="text-[11px] font-mono text-slate-400">
+                  Manage entries in Workspace → Earnings & Staff Roster
+                </span>
+              </div>
+              {counselFees.length === 0 ? (
+                <p className="p-5 text-xs text-slate-400">No counsel fee entries recorded yet.</p>
+              ) : (
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-800 bg-slate-950/60 text-slate-400 font-mono uppercase text-[11px]">
+                      <th className="py-3 px-4">Recorded Date</th>
+                      <th className="py-3 px-4">Fee ID</th>
+                      <th className="py-3 px-4">Client & Case</th>
+                      <th className="py-3 px-4">Category</th>
+                      <th className="py-3 px-4 text-right">Amount</th>
+                      <th className="py-3 px-4">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800">
+                    {counselFees.map((f) => (
+                      <tr key={f.feeId} className="hover:bg-slate-800/40">
+                        <td className="py-3 px-4 font-mono text-slate-300">{f.recordedDate}</td>
+                        <td className="py-3 px-4 font-mono text-[#D4AF6A]">{f.feeId}</td>
+                        <td className="py-3 px-4">
+                          <div className="text-white">{f.clientName}</div>
+                          <div className="font-mono text-[11px] text-slate-400">{f.caseReference}</div>
+                        </td>
+                        <td className="py-3 px-4 text-slate-300">{f.matterCategory}</td>
+                        <td className="py-3 px-4 text-right font-mono font-semibold tabular-nums text-white">
+                          {formatInr(f.amountInr)}
+                        </td>
+                        <td className="py-3 px-4 font-mono uppercase">
+                          <span
+                            className={`inline-block px-2 py-0.5 text-[11px] border ${
+                              f.paymentStatus === 'paid'
+                                ? 'bg-emerald-950/80 border-emerald-700/60 text-emerald-300'
+                                : 'bg-amber-950/80 border-amber-700/60 text-amber-300'
+                            }`}
+                          >
+                            {f.paymentStatus}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
           </div>
         )}
 

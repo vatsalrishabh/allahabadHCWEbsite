@@ -63,12 +63,19 @@ onAuthStateChanged(auth, (user) => {
   }
 });
 
-export async function signInWithGoogleWorkspace(includeWorkspaceScopes = true): Promise<{
+export async function signInWithGoogleWorkspace(
+  includeWorkspaceScopes = true,
+  loginHint?: string,
+): Promise<{
   user: User;
   accessToken: string | null;
 }> {
   const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: 'select_account' });
+  const cleanHint = loginHint?.trim();
+  provider.setCustomParameters({
+    prompt: 'select_account',
+    ...(cleanHint ? { login_hint: cleanHint } : {}),
+  });
   if (includeWorkspaceScopes) {
     WORKSPACE_SCOPES.forEach((scope) => provider.addScope(scope));
   }

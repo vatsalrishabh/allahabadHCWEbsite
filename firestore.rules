@@ -34,10 +34,9 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isVerifiedUser() && (
-        request.auth.token.email == 'vatsalrishabh00@gmail.com' ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-      );
+      return isVerifiedUser() &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'vatsalrishabh00@gmail.com';
     }
 
     function isStenographer() {
@@ -369,10 +368,9 @@ service cloud.firestore {
       allow list, create, update, delete: if false;
     }
 
-    // Admin roster (read-only for verified admin or self; writes disabled via client SDK)
+    // Legacy admins collection disabled (admin access restricted solely to vatsalrishabh00@gmail.com)
     match /admins/{adminId} {
-      allow get: if isValidId(adminId) && (isAdmin() || (isVerifiedUser() && request.auth.uid == adminId));
-      allow list, create, update, delete: if false;
+      allow get, list, create, update, delete: if false;
     }
 
     // Authorized Stenographers / Typing Writers (managed solely by Advocate Admin)
