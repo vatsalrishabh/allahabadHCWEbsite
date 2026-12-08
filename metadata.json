@@ -1,0 +1,6 @@
+{
+  "name": "Advocate Dinesh Chandra Dwivedi — High Court Allahabad",
+  "description": "Official chamber website and digital registry portal for Advocate Dinesh Chandra Dwivedi, High Court of Judicature at Allahabad. Apply for certified copies, track status in real time, submit case evidence securely, and request legal counsel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

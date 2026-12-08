@@ -1,0 +1,512 @@
+{
+  "entities": {
+    "CopyApplication": {
+      "title": "CopyApplication",
+      "description": "Certified copy application for an Allahabad High Court order with applicant PII, page pricing, delivery mode, and verified payment details.",
+      "type": "object",
+      "properties": {
+        "applicationId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "applicantName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s]{8,20}$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "caseType": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "caseNumber": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "orderDate": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "partyNames": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "pageCount": {
+          "type": "integer"
+        },
+        "processingTier": {
+          "type": "string",
+          "enum": ["standard", "urgent"]
+        },
+        "deliveryMode": {
+          "type": "string",
+          "enum": ["post", "pickup"]
+        },
+        "postalAddress": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "cityState": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "pinCode": {
+          "type": "string",
+          "maxLength": 12
+        },
+        "baseFee": {
+          "type": "number"
+        },
+        "perPageFee": {
+          "type": "number"
+        },
+        "pageTotalFee": {
+          "type": "number"
+        },
+        "deliveryFee": {
+          "type": "number"
+        },
+        "totalAmount": {
+          "type": "number"
+        },
+        "paymentOrderId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 80
+        },
+        "paymentId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 80
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["upi", "card", "netbanking"]
+        },
+        "paymentSignature": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["verified"]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "received",
+            "applied_at_registry",
+            "copy_prepared",
+            "dispatched",
+            "ready_for_pickup",
+            "completed"
+          ]
+        },
+        "postalTrackingCode": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "chamberNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "applicationId",
+        "ownerId",
+        "applicantName",
+        "phone",
+        "email",
+        "caseType",
+        "caseNumber",
+        "orderDate",
+        "partyNames",
+        "pageCount",
+        "processingTier",
+        "deliveryMode",
+        "postalAddress",
+        "cityState",
+        "pinCode",
+        "baseFee",
+        "perPageFee",
+        "pageTotalFee",
+        "deliveryFee",
+        "totalAmount",
+        "paymentOrderId",
+        "paymentId",
+        "paymentMethod",
+        "paymentSignature",
+        "paymentStatus",
+        "status",
+        "postalTrackingCode",
+        "chamberNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TrackingStatus": {
+      "title": "TrackingStatus",
+      "description": "Non-PII public tracking projection for real-time status lookup by exact tracking ID.",
+      "type": "object",
+      "properties": {
+        "trackingId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "caseType": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "caseNumber": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "orderDate": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "pageCount": {
+          "type": "integer"
+        },
+        "processingTier": {
+          "type": "string",
+          "enum": ["standard", "urgent"]
+        },
+        "deliveryMode": {
+          "type": "string",
+          "enum": ["post", "pickup"]
+        },
+        "totalAmount": {
+          "type": "number"
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["verified"]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "received",
+            "applied_at_registry",
+            "copy_prepared",
+            "dispatched",
+            "ready_for_pickup",
+            "completed"
+          ]
+        },
+        "postalTrackingCode": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "chamberNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "trackingId",
+        "ownerId",
+        "caseType",
+        "caseNumber",
+        "orderDate",
+        "pageCount",
+        "processingTier",
+        "deliveryMode",
+        "totalAmount",
+        "paymentStatus",
+        "status",
+        "postalTrackingCode",
+        "chamberNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EvidenceSubmission": {
+      "title": "EvidenceSubmission",
+      "description": "Metadata and integrity hash for securely uploaded case evidence documents.",
+      "type": "object",
+      "properties": {
+        "evidenceId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "uploaderName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "uploaderPhone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s]{8,20}$"
+        },
+        "uploaderEmail": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "caseReference": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "caseCategory": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "documentTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "documentDescription": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "originalFileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "mimeType": {
+          "type": "string",
+          "enum": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          ]
+        },
+        "fileSizeBytes": {
+          "type": "integer"
+        },
+        "sha256Hash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "storageKey": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 120,
+          "pattern": "^[a-zA-Z0-9_.\\-]+$"
+        },
+        "reviewStatus": {
+          "type": "string",
+          "enum": ["submitted", "under_review", "verified_by_chamber"]
+        },
+        "chamberRemarks": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "evidenceId",
+        "ownerId",
+        "uploaderName",
+        "uploaderPhone",
+        "uploaderEmail",
+        "caseReference",
+        "caseCategory",
+        "documentTitle",
+        "documentDescription",
+        "originalFileName",
+        "mimeType",
+        "fileSizeBytes",
+        "sha256Hash",
+        "storageKey",
+        "reviewStatus",
+        "chamberRemarks",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CaseInquiry": {
+      "title": "CaseInquiry",
+      "description": "Legal consultation and representation inquiry across all High Court case categories.",
+      "type": "object",
+      "properties": {
+        "inquiryId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s]{8,20}$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "caseCategory": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "courtLevel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1200
+        },
+        "preferredMode": {
+          "type": "string",
+          "enum": ["chamber_visit", "phone_call", "office_salori"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "scheduled", "archived"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "inquiryId",
+        "ownerId",
+        "clientName",
+        "phone",
+        "email",
+        "caseCategory",
+        "courtLevel",
+        "summary",
+        "preferredMode",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Chamber administrator record for RBAC verification.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["advocate_admin"]
+        }
+      },
+      "required": ["uid", "email", "role"]
+    }
+  },
+  "firestore": {
+    "/copy_applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/CopyApplication" },
+      "description": "Certified copy applications containing applicant PII and verified payment metadata, restricted to owner and advocate admin."
+    },
+    "/tracking_status/{trackingId}": {
+      "schema": { "$ref": "#/entities/TrackingStatus" },
+      "description": "Non-PII real-time tracking status projection readable by exact trackingId lookup and listable only by owner or advocate admin."
+    },
+    "/evidence_submissions/{evidenceId}": {
+      "schema": { "$ref": "#/entities/EvidenceSubmission" },
+      "description": "Case evidence document metadata and SHA-256 verification hashes restricted to uploader and advocate admin."
+    },
+    "/case_inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/CaseInquiry" },
+      "description": "Client consultation requests across civil, criminal, writ, service, and family matters restricted to owner and advocate admin."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Chamber administrator authorization records."
+    }
+  }
+}

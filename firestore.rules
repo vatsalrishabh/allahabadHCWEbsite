@@ -1,0 +1,315 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core helper primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'vatsalrishabh00@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidCopyStatus(status) {
+      return status in [
+        'received',
+        'applied_at_registry',
+        'copy_prepared',
+        'dispatched',
+        'ready_for_pickup',
+        'completed'
+      ];
+    }
+
+    function isValidCopyApplication(data) {
+      return data.keys().hasAll([
+          'applicationId', 'ownerId', 'applicantName', 'phone', 'email',
+          'caseType', 'caseNumber', 'orderDate', 'partyNames',
+          'pageCount', 'processingTier', 'deliveryMode',
+          'postalAddress', 'cityState', 'pinCode',
+          'baseFee', 'perPageFee', 'pageTotalFee', 'deliveryFee', 'totalAmount',
+          'paymentOrderId', 'paymentId', 'paymentMethod', 'paymentSignature', 'paymentStatus',
+          'status', 'postalTrackingCode', 'chamberNote', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'applicationId', 'ownerId', 'applicantName', 'phone', 'email',
+          'caseType', 'caseNumber', 'orderDate', 'partyNames',
+          'pageCount', 'processingTier', 'deliveryMode',
+          'postalAddress', 'cityState', 'pinCode',
+          'baseFee', 'perPageFee', 'pageTotalFee', 'deliveryFee', 'totalAmount',
+          'paymentOrderId', 'paymentId', 'paymentMethod', 'paymentSignature', 'paymentStatus',
+          'status', 'postalTrackingCode', 'chamberNote', 'createdAt', 'updatedAt'
+        ]) &&
+        data.applicationId is string && data.applicationId.size() >= 8 && data.applicationId.size() <= 32 && data.applicationId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.applicantName is string && data.applicantName.size() >= 2 && data.applicantName.size() <= 120 &&
+        data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 20 && data.phone.matches('^[0-9+\\-\\s]{8,20}$') &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.caseType is string && data.caseType.size() >= 2 && data.caseType.size() <= 60 &&
+        data.caseNumber is string && data.caseNumber.size() >= 2 && data.caseNumber.size() <= 80 &&
+        data.orderDate is string && data.orderDate.size() >= 4 && data.orderDate.size() <= 32 &&
+        data.partyNames is string && data.partyNames.size() >= 2 && data.partyNames.size() <= 240 &&
+        data.pageCount is int && data.pageCount >= 1 && data.pageCount <= 500 &&
+        data.processingTier in ['standard', 'urgent'] &&
+        data.deliveryMode in ['post', 'pickup'] &&
+        data.postalAddress is string && data.postalAddress.size() <= 400 &&
+        data.cityState is string && data.cityState.size() <= 120 &&
+        data.pinCode is string && data.pinCode.size() <= 12 &&
+        (data.deliveryMode == 'pickup' || (data.postalAddress.size() >= 5 && data.cityState.size() >= 2 && data.pinCode.size() >= 6)) &&
+        data.baseFee is number && data.baseFee >= 0 && data.baseFee <= 50000 &&
+        data.perPageFee is number && data.perPageFee >= 1 && data.perPageFee <= 1000 &&
+        data.pageTotalFee is number && data.pageTotalFee >= 1 && data.pageTotalFee <= 500000 &&
+        data.deliveryFee is number && data.deliveryFee >= 0 && data.deliveryFee <= 10000 &&
+        data.totalAmount is number && data.totalAmount >= 1 && data.totalAmount <= 600000 &&
+        data.paymentOrderId is string && data.paymentOrderId.size() >= 6 && data.paymentOrderId.size() <= 80 &&
+        data.paymentId is string && data.paymentId.size() >= 6 && data.paymentId.size() <= 80 &&
+        data.paymentMethod in ['upi', 'card', 'netbanking'] &&
+        data.paymentSignature is string && data.paymentSignature.size() >= 16 && data.paymentSignature.size() <= 128 &&
+        data.paymentStatus == 'verified' &&
+        isValidCopyStatus(data.status) &&
+        data.postalTrackingCode is string && data.postalTrackingCode.size() <= 64 &&
+        data.chamberNote is string && data.chamberNote.size() <= 400 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTrackingStatus(data) {
+      return data.keys().hasAll([
+          'trackingId', 'ownerId', 'caseType', 'caseNumber', 'orderDate',
+          'pageCount', 'processingTier', 'deliveryMode', 'totalAmount',
+          'paymentStatus', 'status', 'postalTrackingCode', 'chamberNote',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'trackingId', 'ownerId', 'caseType', 'caseNumber', 'orderDate',
+          'pageCount', 'processingTier', 'deliveryMode', 'totalAmount',
+          'paymentStatus', 'status', 'postalTrackingCode', 'chamberNote',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.trackingId is string && data.trackingId.size() >= 8 && data.trackingId.size() <= 32 && data.trackingId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.caseType is string && data.caseType.size() >= 2 && data.caseType.size() <= 60 &&
+        data.caseNumber is string && data.caseNumber.size() >= 2 && data.caseNumber.size() <= 80 &&
+        data.orderDate is string && data.orderDate.size() >= 4 && data.orderDate.size() <= 32 &&
+        data.pageCount is int && data.pageCount >= 1 && data.pageCount <= 500 &&
+        data.processingTier in ['standard', 'urgent'] &&
+        data.deliveryMode in ['post', 'pickup'] &&
+        data.totalAmount is number && data.totalAmount >= 1 && data.totalAmount <= 600000 &&
+        data.paymentStatus == 'verified' &&
+        isValidCopyStatus(data.status) &&
+        data.postalTrackingCode is string && data.postalTrackingCode.size() <= 64 &&
+        data.chamberNote is string && data.chamberNote.size() <= 400 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEvidenceSubmission(data) {
+      return data.keys().hasAll([
+          'evidenceId', 'ownerId', 'uploaderName', 'uploaderPhone', 'uploaderEmail',
+          'caseReference', 'caseCategory', 'documentTitle', 'documentDescription',
+          'originalFileName', 'mimeType', 'fileSizeBytes', 'sha256Hash', 'storageKey',
+          'reviewStatus', 'chamberRemarks', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'evidenceId', 'ownerId', 'uploaderName', 'uploaderPhone', 'uploaderEmail',
+          'caseReference', 'caseCategory', 'documentTitle', 'documentDescription',
+          'originalFileName', 'mimeType', 'fileSizeBytes', 'sha256Hash', 'storageKey',
+          'reviewStatus', 'chamberRemarks', 'createdAt', 'updatedAt'
+        ]) &&
+        data.evidenceId is string && data.evidenceId.size() >= 6 && data.evidenceId.size() <= 64 && data.evidenceId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.uploaderName is string && data.uploaderName.size() >= 2 && data.uploaderName.size() <= 120 &&
+        data.uploaderPhone is string && data.uploaderPhone.size() >= 8 && data.uploaderPhone.size() <= 20 && data.uploaderPhone.matches('^[0-9+\\-\\s]{8,20}$') &&
+        data.uploaderEmail is string && data.uploaderEmail.size() >= 5 && data.uploaderEmail.size() <= 160 &&
+        data.caseReference is string && data.caseReference.size() >= 2 && data.caseReference.size() <= 120 &&
+        data.caseCategory is string && data.caseCategory.size() >= 2 && data.caseCategory.size() <= 60 &&
+        data.documentTitle is string && data.documentTitle.size() >= 2 && data.documentTitle.size() <= 160 &&
+        data.documentDescription is string && data.documentDescription.size() <= 600 &&
+        data.originalFileName is string && data.originalFileName.size() >= 1 && data.originalFileName.size() <= 180 &&
+        data.mimeType in [
+          'application/pdf',
+          'image/jpeg',
+          'image/png',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        ] &&
+        data.fileSizeBytes is int && data.fileSizeBytes >= 1 && data.fileSizeBytes <= 10485760 &&
+        data.sha256Hash is string && data.sha256Hash.size() == 64 && data.sha256Hash.matches('^[a-fA-F0-9]{64}$') &&
+        data.storageKey is string && data.storageKey.size() >= 8 && data.storageKey.size() <= 120 && data.storageKey.matches('^[a-zA-Z0-9_.\\-]+$') &&
+        data.reviewStatus in ['submitted', 'under_review', 'verified_by_chamber'] &&
+        data.chamberRemarks is string && data.chamberRemarks.size() <= 400 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCaseInquiry(data) {
+      return data.keys().hasAll([
+          'inquiryId', 'ownerId', 'clientName', 'phone', 'email',
+          'caseCategory', 'courtLevel', 'summary', 'preferredMode',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'inquiryId', 'ownerId', 'clientName', 'phone', 'email',
+          'caseCategory', 'courtLevel', 'summary', 'preferredMode',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.inquiryId is string && data.inquiryId.size() >= 6 && data.inquiryId.size() <= 64 && data.inquiryId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 120 &&
+        data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 20 && data.phone.matches('^[0-9+\\-\\s]{8,20}$') &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.caseCategory is string && data.caseCategory.size() >= 2 && data.caseCategory.size() <= 80 &&
+        data.courtLevel is string && data.courtLevel.size() >= 2 && data.courtLevel.size() <= 80 &&
+        data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 1200 &&
+        data.preferredMode in ['chamber_visit', 'phone_call', 'office_salori'] &&
+        data.status in ['new', 'scheduled', 'archived'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Connection test healthcheck
+    match /test/connection {
+      allow get: if true;
+      allow list, create, update, delete: if false;
+    }
+
+    // Admin roster (read-only for verified admin or self; writes disabled via client SDK)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isAdmin() || (isVerifiedUser() && request.auth.uid == adminId));
+      allow list, create, update, delete: if false;
+    }
+
+    // Certified Copy Applications (PII protected)
+    match /copy_applications/{applicationId} {
+      allow get: if isValidId(applicationId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(applicationId) &&
+        isValidCopyApplication(incoming()) &&
+        incoming().applicationId == applicationId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().status == 'received' &&
+        incoming().postalTrackingCode == '' &&
+        incoming().chamberNote == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/tracking_status/$(applicationId));
+      allow update: if isVerifiedUser() &&
+        isValidId(applicationId) &&
+        isValidCopyApplication(incoming()) &&
+        incoming().applicationId == existing().applicationId &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (existing().status != 'completed' || isAdmin()) &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'postalTrackingCode', 'chamberNote', 'updatedAt']) &&
+        getAfter(/databases/$(database)/documents/tracking_status/$(applicationId)).data.status == incoming().status;
+      allow delete: if false;
+    }
+
+    // Real-time Non-PII Tracking Status Projection
+    match /tracking_status/{trackingId} {
+      allow get: if isValidId(trackingId);
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(trackingId) &&
+        isValidTrackingStatus(incoming()) &&
+        incoming().trackingId == trackingId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().status == 'received' &&
+        incoming().postalTrackingCode == '' &&
+        incoming().chamberNote == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/copy_applications/$(trackingId));
+      allow update: if isVerifiedUser() &&
+        isValidId(trackingId) &&
+        isValidTrackingStatus(incoming()) &&
+        incoming().trackingId == existing().trackingId &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (existing().status != 'completed' || isAdmin()) &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'postalTrackingCode', 'chamberNote', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Secure Case Evidence Submissions
+    match /evidence_submissions/{evidenceId} {
+      allow get: if isValidId(evidenceId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(evidenceId) &&
+        isValidEvidenceSubmission(incoming()) &&
+        incoming().evidenceId == evidenceId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().reviewStatus == 'submitted' &&
+        incoming().chamberRemarks == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(evidenceId) &&
+        isValidEvidenceSubmission(incoming()) &&
+        incoming().evidenceId == existing().evidenceId &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (existing().reviewStatus != 'verified_by_chamber' || isAdmin()) &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['reviewStatus', 'chamberRemarks', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Legal Case Consultation Inquiries
+    match /case_inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(inquiryId) &&
+        isValidCaseInquiry(incoming()) &&
+        incoming().inquiryId == inquiryId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(inquiryId) &&
+        isValidCaseInquiry(incoming()) &&
+        incoming().inquiryId == existing().inquiryId &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (existing().status != 'archived' || isAdmin()) &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if false;
+    }
+  }
+}
