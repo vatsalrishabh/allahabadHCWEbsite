@@ -29,6 +29,7 @@ export function PaymentGatewayModal({
   onPaymentSuccess,
 }: PaymentGatewayModalProps) {
   const [orderId, setOrderId] = useState<string>('');
+  const [orderToken, setOrderToken] = useState<string>('');
   const [serverBreakdown, setServerBreakdown] = useState<FeeBreakdown>(breakdown);
   const [method, setMethod] = useState<PaymentMethod>('upi');
   const [upiId, setUpiId] = useState('');
@@ -68,6 +69,7 @@ export function PaymentGatewayModal({
         });
         const data = (await res.json()) as {
           orderId?: string;
+          orderToken?: string;
           breakdown?: FeeBreakdown;
           error?: string;
         };
@@ -76,6 +78,7 @@ export function PaymentGatewayModal({
         }
         if (active) {
           setOrderId(data.orderId);
+          setOrderToken(data.orderToken || '');
           setServerBreakdown(data.breakdown);
         }
       } catch (err) {
@@ -149,6 +152,7 @@ export function PaymentGatewayModal({
         },
         body: JSON.stringify({
           orderId,
+          orderToken,
           paymentMethod: method,
           instrumentRef,
         }),

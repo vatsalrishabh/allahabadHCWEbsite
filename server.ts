@@ -1,10 +1,11 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import express from 'express';
-import type { Request, Response } from 'express';
+import type { Express, Request, Response } from 'express';
 import multer from 'multer';
 import {
   calculateCertifiedCopyFee,
@@ -30,7 +31,9 @@ const FIREBASE_API_KEY: string = firebaseConfigRaw.apiKey || '';
 const FIREBASE_PROJECT_ID: string = firebaseConfigRaw.projectId || '';
 const FIRESTORE_DATABASE_ID: string = firebaseConfigRaw.firestoreDatabaseId || '(default)';
 
-const UPLOAD_ROOT = path.resolve(__dirname, 'uploads');
+const UPLOAD_ROOT = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'dcd-chamber-uploads')
+  : path.resolve(__dirname, 'uploads');
 const EVIDENCE_DIR = path.resolve(UPLOAD_ROOT, 'evidence');
 const EVIDENCE_META_DIR = path.resolve(UPLOAD_ROOT, 'evidence_meta');
 
@@ -185,7 +188,44 @@ const upload = multer({
   },
 });
 
-async function startServer() {
+function signOrderToken(order: PendingPaymentOrder): string {
+  const payloadB64 = Buffer.from(JSON.stringify(order), 'utf8').toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', PAYMENT_HMAC_SECRET)
+    .update(payloadB64)
+    .digest('base64url');
+  return `${payloadB64}.${sig}`;
+}
+
+function verifyOrderToken(token: unknown): PendingPaymentOrder | null {
+  if (typeof token !== 'string' || !token.includes('.')) return null;
+  const [payloadB64, sig] = token.split('.');
+  if (!payloadB64 || !sig) return null;
+  const expectedSig = crypto
+    .createHmac('sha256', PAYMENT_HMAC_SECRET)
+    .update(payloadB64)
+    .digest('base64url');
+  if (sig.length !== expectedSig.length) return null;
+  if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expectedSig))) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(
+      Buffer.from(payloadB64, 'base64url').toString('utf8'),
+    ) as PendingPaymentOrder;
+    if (!parsed?.orderId || !parsed?.ownerId || typeof parsed.amountInr !== 'number') {
+      return null;
+    }
+    if (Date.now() - (parsed.createdAtMs || 0) > 60 * 60 * 1000) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export async function createApp(): Promise<Express> {
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '1mb' }));
@@ -264,7 +304,7 @@ async function startServer() {
       .toString('hex')
       .toUpperCase()}`;
 
-    pendingOrders.set(orderId, {
+    const orderRecord: PendingPaymentOrder = {
       orderId,
       ownerId: user.localId,
       amountInr: breakdown.totalAmount,
@@ -272,10 +312,13 @@ async function startServer() {
       processingTier: breakdown.processingTier,
       deliveryMode: breakdown.deliveryMode,
       createdAtMs: Date.now(),
-    });
+    };
+    pendingOrders.set(orderId, orderRecord);
+    const orderToken = signOrderToken(orderRecord);
 
     res.json({
       orderId,
+      orderToken,
       currency: 'INR',
       breakdown,
     });
@@ -289,17 +332,28 @@ async function startServer() {
       return;
     }
 
-    const { orderId, paymentMethod, instrumentRef } = req.body as {
+    const { orderId, orderToken, paymentMethod, instrumentRef } = req.body as {
       orderId?: unknown;
+      orderToken?: unknown;
       paymentMethod?: unknown;
       instrumentRef?: unknown;
     };
 
-    if (typeof orderId !== 'string' || !pendingOrders.has(orderId)) {
+    if (typeof orderId !== 'string') {
+      res.status(400).json({ error: 'Order ID is required.' });
+      return;
+    }
+    const order =
+      pendingOrders.get(orderId) ??
+      (() => {
+        const verified = verifyOrderToken(orderToken);
+        return verified && verified.orderId === orderId ? verified : null;
+      })();
+
+    if (!order) {
       res.status(404).json({ error: 'Payment order not found or expired.' });
       return;
     }
-    const order = pendingOrders.get(orderId)!;
     if (order.ownerId !== user.localId) {
       res.status(403).json({ error: 'Order ownership mismatch.' });
       return;
@@ -458,24 +512,30 @@ async function startServer() {
     res.status(500).json({ error: 'Internal chamber server error.' });
   });
 
-  if (process.env.NODE_ENV !== 'production') {
-    const { createServer: createViteServer } = await import('vite');
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: 'spa',
-    });
-    app.use(vite.middlewares);
-  } else {
-    const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
-    app.get('*', (_req: Request, res: Response) => {
-      res.sendFile(path.join(distDir, 'index.html'));
-    });
+  if (!process.env.VERCEL) {
+    if (process.env.NODE_ENV !== 'production') {
+      const { createServer: createViteServer } = await import('vite');
+      const vite = await createViteServer({
+        server: { middlewareMode: true },
+        appType: 'spa',
+      });
+      app.use(vite.middlewares);
+    } else {
+      const distDir = path.resolve(__dirname, 'dist');
+      app.use(express.static(distDir));
+      app.get('*', (_req: Request, res: Response) => {
+        res.sendFile(path.join(distDir, 'index.html'));
+      });
+    }
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Chamber portal running on http://0.0.0.0:${PORT}`);
-  });
+  return app;
 }
 
-startServer();
+if (!process.env.VERCEL) {
+  createApp().then((app) => {
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`Chamber portal running on http://0.0.0.0:${PORT}`);
+    });
+  });
+}
